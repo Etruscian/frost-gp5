@@ -2,7 +2,7 @@
 // so nothing scrolls but the section on screen. This only builds the buttons and keeps the choice on the page as
 // data-section; mobile.css hides the other sections, and hides the buttons on anything wider than a phone.
 // The Looper has six sections and needs the height for its loops: there one button names the section and opens the list.
-import { dropMenu } from './drop_menu.js?v=1.21.4';
+import { dropMenu } from './drop_menu.js?v=1.21.14';
 
 export const SECTIONS = {
   live: [['knobs', 'Knobs'], ['effects', 'Effects']],
@@ -50,22 +50,41 @@ function sectionMenu(doc, page, list) {
 }
 
 /** The Frost skin on a phone (studio-phone.css). */
-const frostPhone = doc => doc.documentElement.dataset.skin === 'frost' && matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
+const frostPhone = doc => doc?.documentElement?.dataset?.skin === 'frost'
+  && typeof matchMedia === 'function'
+  && matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
 
-/** Skin Frost: the chain stays over the two sections. A tap on a pedal opens its knobs, one on the empty block opens the
- *  effects, and an effect that was added shows in the chain with its knobs. */
+/** Open Effects before the empty block's handler tries to focus its search. */
 function followChain(doc, pick) {
-  const strip = doc.getElementById('chain-strip'), page = doc.getElementById('view-live');
-  strip.addEventListener('click', ev => {
-    const b = ev.target.closest('.block'); if (!b || !frostPhone(doc)) return;
-    if (b.classList.contains('empty')) pick('effects');   // before the block's own handler: it opens the list only if it shows
-    else if (!ev.target.closest('button')) pick('knobs');
+  doc.getElementById('chain-strip').addEventListener('click', ev => {
+    if (frostPhone(doc) && ev.target.closest('.block.empty')) pick('effects');
   }, true);
-  doc.getElementById('fx-palette').addEventListener('click', ev => {
-    const b = ev.target.closest('.fxp-item'); if (!b || !frostPhone(doc) || b.classList.contains('wontfit') || ev.target.closest('.fx-infobtn')) return;
-    pick('knobs'); page.scrollIntoView({ block: 'start' });
-    for (const ms of [500, 1000, 1700]) setTimeout(() => strip.querySelector('.block.active')?.scrollIntoView({ inline: 'center', block: 'nearest' }), ms);   // the pedal answers, then the chain is drawn again
-  });
+}
+
+/** Open Knobs when coming from Effects and reveal the controls after a library edit. */
+export function showPhoneControls({ keepScroll = false } = {}, doc = globalThis.document) {
+  if (!frostPhone(doc)) return;
+  const page = doc.getElementById('view-live');
+  if (page.hidden || doc.getElementById('live-panel').hidden) return;
+  if (page.dataset.section !== 'knobs') page.querySelector('[data-pick="knobs"]').click();
+  else if (keepScroll) return;
+
+  const inspector = doc.getElementById('inspector');
+  const first = inspector.querySelector('.picker select, .knobrow > .field, .quality-field') || inspector.firstElementChild;
+  if (!first) return;
+  const top = doc.querySelector('.topbar').getBoundingClientRect().bottom + 8;
+  const bottom = doc.getElementById('savebox').getBoundingClientRect().top - 8;
+  const panelOffset = inspector.getBoundingClientRect().top - top;
+  const controlOffset = first.getBoundingClientRect().bottom - bottom;
+  if (panelOffset >= 0 && controlOffset <= 0) return;
+
+  const heading = inspector.querySelector('h2');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+  // Scroll just far enough to expose the first control, keeping the chain in view when there is room.
+  doc.defaultView.scrollBy(0, panelOffset < 0 ? panelOffset : Math.min(panelOffset, controlOffset));
 }
 
 /** Skin Frost: a tap on a preset in the list opens it (its chain and what can be done with it). */

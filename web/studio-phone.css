@@ -5,11 +5,14 @@
 .phoneonly { display: none; }
 @media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
   :root[data-skin="frost"] {
-    --tabbar: 60px; --topbar: 56px; --safe-b: env(safe-area-inset-bottom, 0px);
+    --tabbar: 60px; --topbar: 56px; --save-dock: 0px; --editor-left: 0px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-l: max(12px, env(safe-area-inset-left, 0px)); --safe-r: max(12px, env(safe-area-inset-right, 0px));
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-    scroll-padding: calc(var(--topbar) + 60px) 0 calc(var(--tabbar) + var(--safe-b) + 12px);
+    scroll-padding: calc(var(--topbar) + 8px) 0 calc(var(--tabbar) + var(--safe-b) + var(--save-dock) + 8px);
   }
+  :root[data-skin="frost"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])) { --save-dock: 57px; }
+  :root[data-skin="frost"]:has(#view-live:not([hidden]) > #live-panel:not([hidden])):has(#save-why:not(:empty)) { --save-dock: 89px; }
   :root[data-skin="frost"] body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
   :root[data-skin="frost"] .phoneonly { display: revert; }
   :root[data-skin="frost"] .deskonly { display: none; }
@@ -39,8 +42,8 @@
   :root[data-skin="frost"] .sidebar > .mpagebtn .mpicon { display: none; }
   :root[data-skin="frost"] .sidebar > .mpagebtn .mpcaret { order: -1; font-size: 20px; line-height: 20px; }
   :root[data-skin="frost"] :is(#nav a, .mpagebtn):focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
-  :root[data-skin="frost"] .main { padding-bottom: calc(var(--tabbar) + var(--safe-b)); }
-  :root[data-skin="frost"] .toasts { inset: auto 12px calc(var(--tabbar) + var(--safe-b) + 12px) 12px; width: auto; max-width: none; }
+  :root[data-skin="frost"] .main { padding-bottom: calc(var(--tabbar) + var(--safe-b) + var(--save-dock)); }
+  :root[data-skin="frost"] .toasts { inset: auto var(--safe-r) calc(var(--tabbar) + var(--safe-b) + var(--save-dock) + 8px) calc(var(--editor-left) + var(--safe-l)); width: auto; max-width: none; }
 
   /* ---------- the menu ---------- */
   :root[data-skin="frost"] .phonemenu[open] { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 6px var(--safe-r) calc(12px + var(--safe-b)) var(--safe-l); overflow-y: auto; border: 0; border-radius: 0; background: var(--bg); color: var(--txt); }
@@ -95,26 +98,99 @@
   :root[data-skin="frost"] #view-live:not([data-section="effects"]) .fx-palette, :root[data-skin="frost"] #view-live[data-section="effects"] .rig > .inspector { display: none; }
   :root[data-skin="frost"] #view-live .edittools { display: flex; gap: 8px; width: 100%; }
   :root[data-skin="frost"] #view-live .edittools .btn { flex: 1 1 auto; min-width: 44px; height: 44px; padding-inline: 8px; }
-  :root[data-skin="frost"] #view-live .savebar { width: 100%; margin: 0; }
-  :root[data-skin="frost"] #view-live .savesplit { display: flex; width: 100%; }
+  /* Dock the same Save and Save as controls above the page navigation. */
+  :root[data-skin="frost"] #view-live .editor-heading .savebar {
+    position: fixed;
+    inset: auto 0 calc(var(--tabbar) + var(--safe-b)) var(--editor-left);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 8px;
+    box-sizing: border-box;
+    width: auto;
+    margin: 0;
+    padding: 6px var(--safe-r) 6px var(--safe-l);
+    background: var(--bg);
+    border-top: 1px solid var(--stroke);
+  }
+  :root[data-skin="frost"] #view-live .savesplit { flex: 1; min-width: 0; }
   :root[data-skin="frost"] #view-live .savesplit .btn { height: 44px; }
-  :root[data-skin="frost"] #view-live .savesplit #save-preset { flex: 1 1 auto; }
-  :root[data-skin="frost"] .rigbar { padding: 8px 12px; }
-  :root[data-skin="frost"] .rigbar .boardtitle { display: none; }
-  :root[data-skin="frost"] .rig .signal { min-height: 0; padding: 12px; }
-  :root[data-skin="frost"] #view-live .rig .block-sw::after { content: ""; position: absolute; inset: -12px -8px; }   /* the switch keeps its size, a thumb gets 44px */
-  :root[data-skin="frost"] .rig .chainstrip .chain-ctl { width: 44px; height: 32px; font-size: 12px; }
+  :root[data-skin="frost"] #view-live .savesplit #save-preset { flex: 1 1 auto; min-width: 0; padding-inline: 8px; white-space: normal; text-align: center; line-height: 1.15; }
+  :root[data-skin="frost"] #view-live .save-dirty { order: -1; max-width: 72px; color: var(--warn); font-size: 11px; line-height: 1.2; }
+  :root[data-skin="frost"] #view-live #save-why:not(:empty) { order: 1; flex: 0 0 100%; max-width: none; text-align: start; }
+  :root[data-skin="frost"] #view-live .saveas { inset: auto var(--safe-r) calc(100% + 6px) var(--safe-l); max-height: calc(100dvh - var(--topbar) - var(--tabbar) - var(--safe-b) - var(--save-dock) - 12px); overflow: auto; }
+  :root[data-skin="frost"] #view-live .saveas label > :is(input, select) { flex: 1; min-width: 0; width: 100%; }
+
+  /* The chain is an overview. Edit bypass, CTL and position in the selected block's panel. */
+  :root[data-skin="frost"] .rigbar { min-height: 0; padding: 4px 10px; }
+  :root[data-skin="frost"] .rigbar :is(.boardtitle, #live-state) { display: none; }
+  :root[data-skin="frost"] .rigbar:not(:has(.levels:not([hidden]))) { display: none; }
+  :root[data-skin="frost"] .rig .signal { min-height: 0; padding: 8px; }
+  :root[data-skin="frost"] .rig .chainstrip { align-items: center; gap: 8px; }
+  :root[data-skin="frost"] #view-live .rig .chainstrip .block:not(.tunerpedal) {
+    flex: 0 0 98px;
+    min-width: 98px;
+    height: auto;
+    min-height: 84px;
+    align-self: stretch;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px;
+  }
+  :root[data-skin="frost"] #view-live .rig .chainstrip .block.tail:only-child { flex: 1 0 98px; max-width: none; }
+  :root[data-skin="frost"] #view-live .rig .chainstrip .block:not(:last-child)::after { right: -9px; width: 8px; }
+  :root[data-skin="frost"] #view-live .rig .block:not(.tunerpedal) :is(.workbench-meta, .block-sw, .workbench-drophint) { display: none; }
+  :root[data-skin="frost"] .rig .chainstrip .workbench-icon { width: 21px; height: 21px; margin: 0 auto; }
+  :root[data-skin="frost"] #view-live .rig .block .block-foot { margin-top: 0; }
+  :root[data-skin="frost"] #view-live .rig .block .block-state-text { font-size: 10px; }
+  :root[data-skin="frost"] .rig .block.tail .workbench-name::before { font-size: 20px; margin-bottom: 3px; }
+  :root[data-skin="frost"] #view-live .rig .block.tail .block-total { margin-top: 0; }
+  :root[data-skin="frost"] #view-live .rig .chainstrip .block.tunerpedal { gap: 4px; }
+  :root[data-skin="frost"] #view-live .rig .block.tunerpedal .block-sw { display: none; }
+  :root[data-skin="frost"] #view-live .rig .block.tunerpedal .block-trash {
+    position: static;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: auto auto 0;
+    place-items: center;
+    border-radius: 8px;
+  }
+  :root[data-skin="frost"] .rig .block.tunerpedal .block-trash svg { width: 20px; height: 20px; }
+
+  :root[data-skin="frost"] #view-live .rig > .inspector { display: flex; flex-direction: column; padding-bottom: 10px; }
+  :root[data-skin="frost"] #view-live .rig > .inspector > .workbench-about { order: 1; margin: 10px 10px 0; }
+  :root[data-skin="frost"] .rig .inspectorhead { padding: 8px 10px; gap: 8px; }
+  :root[data-skin="frost"] .rig .workbench-title { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; min-width: 0; }
+  :root[data-skin="frost"] .rig .workbench-title h2 { margin-top: 2px; font-size: 18px; }
+  :root[data-skin="frost"] .rig .workbench-badge { width: 36px; height: 36px; }
+  :root[data-skin="frost"] .rig .workbench-badge svg { width: 24px; height: 24px; }
+  :root[data-skin="frost"] .rig .inspector fieldset.pedalface { padding: 10px; margin-inline: 10px; width: calc(100% - 20px); }
   :root[data-skin="frost"] .rig .workbench-controls .knobrow > .field input:not([type="range"]) { min-height: 36px; }
   :root[data-skin="frost"] .rig .workbench-aboutbtn { width: 40px; height: 40px; top: 4px; right: 4px; }
-  :root[data-skin="frost"] .rig .headbtns { gap: 8px; flex-wrap: wrap; }
+  :root[data-skin="frost"] .rig .headbtns { width: 100%; gap: 6px; }
+  :root[data-skin="frost"] .rig .headbtns .btn { padding-inline: 8px; font-size: 12px; }
+  :root[data-skin="frost"] .rig .headbtns .move-block { padding: 0; }
+  :root[data-skin="frost"] .rig .headbtns:has(.workbench-remove) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.1fr) minmax(0, 1fr);
+    width: min(100%, 370px);
+    gap: 4px;
+  }
+  :root[data-skin="frost"] .rig .headbtns:has(.workbench-remove) .btn { width: 100%; min-width: 0; padding-inline: 2px; }
+  :root[data-skin="frost"] .rig .headbtns .workbench-power { gap: 3px; }
+  :root[data-skin="frost"] .rig .headbtns .workbench-replace { white-space: normal; text-align: center; line-height: 1.15; }
+  :root[data-skin="frost"] .rig .headbtns .workbench-remove svg { width: 20px; height: 20px; }
   /* the effects: the page scrolls, not a list inside it; the search and the kinds stay in reach */
-  :root[data-skin="frost"] .fxp-list { display: block; overflow: visible; max-height: none; }
+  :root[data-skin="frost"] .fxp-list { display: block; flex: none; min-height: 0; max-height: none; overflow: visible; }
+  :root[data-skin="frost"] .container:has(> #view-live[data-section="effects"]:not([hidden]) > #live-panel:not([hidden])) > .footer { display: none; }
   :root[data-skin="frost"] .fxp-hint { display: none; }
   :root[data-skin="frost"] #fxp-search { position: sticky; top: calc(var(--topbar) + 4px); z-index: 4; flex: none; }
-  :root[data-skin="frost"] .fxp-filters { flex: none; gap: 6px; }
-  :root[data-skin="frost"] .fxp-filters .fxp-filter { min-height: 40px; padding-inline: 12px; font-size: 12px; }
+  :root[data-skin="frost"] .fxp-filters { display: none; }
+  :root[data-skin="frost"] .fxp-category { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; }
   :root[data-skin="frost"] .fxp-item, :root[data-skin="frost"] .fxp-item:has(.fx-infobtn) { grid-template-columns: 0 30px minmax(0, 1fr) 40px 40px; min-height: 52px; }
-  :root[data-skin="frost"] .fxp-item .fx-infobtn { width: 40px; height: 40px; }
+  :root[data-skin="frost"] .fxp-item :is(.fx-infobtn, .fxp-add) { width: 40px; height: 40px; }
   :root[data-skin="frost"] #view-live .presetmeta .comparebanner:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; box-sizing: border-box; width: 100%; }
   :root[data-skin="frost"] #view-live .presetmeta { width: 100%; justify-items: stretch; }
   :root[data-skin="frost"] #view-live .presetmeta .comparebanner > :is(b, small) { flex: 1 1 100%; }
@@ -180,15 +256,16 @@
 
 /* on its side: the pages at the left, so the height goes to the page */
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  :root[data-skin="frost"] { --topbar: 48px; --tabbar: 0px; --rail: calc(80px + env(safe-area-inset-left, 0px)); }
+  :root[data-skin="frost"] { --topbar: 48px; --tabbar: 0px; --rail: calc(80px + env(safe-area-inset-left, 0px)); --editor-left: var(--rail); }
   :root[data-skin="frost"] .sidebar { inset: 0 auto 0 0; flex-direction: column; width: var(--rail); height: auto; padding: 0 0 var(--safe-b) env(safe-area-inset-left, 0px); border-top: 0; border-right: 1px solid var(--stroke); }
   :root[data-skin="frost"] #nav { flex-direction: column; }
   :root[data-skin="frost"] :is(#nav a, .sidebar > .mpagebtn) { height: auto; min-height: 0; border-top: 0; border-left: 2px solid transparent; }
   :root[data-skin="frost"] #nav a.active, :root[data-skin="frost"] .sidebar > .mpagebtn:is([data-page="controller"], [data-page="looper"], [data-page="metronome"], [data-page="firmware"], [data-page="about"]) { border-left-color: var(--blue); }
   :root[data-skin="frost"] .main { padding-left: var(--rail); }
   :root[data-skin="frost"] .topbar { padding-block: 2px; }
-  :root[data-skin="frost"] .toasts { left: calc(var(--rail) + 12px); }
   :root[data-skin="frost"] #view-live .editor-heading .headingbuttons { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  :root[data-skin="frost"] .rig .inspectorhead .workbench-title { flex-basis: 160px; }
+  :root[data-skin="frost"] .rig .inspectorhead .headbtns:not(:has(.workbench-remove)) { width: auto; }
   :root[data-skin="frost"] .fx-dialog .fx-results { grid-auto-rows: 198px; }
   :root[data-skin="frost"] .fx-dialog .fx-results-head { display: none; }
   :root[data-skin="frost"] .fx-pager { padding-block: 2px calc(2px + var(--safe-b)); }
