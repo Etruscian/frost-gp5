@@ -344,6 +344,7 @@ html[data-palette="poster"] .skinpick option, html[data-palette="poster"] .lang 
 html[data-palette="poster"] .rig .rigbar { padding-right: 520px; }
 /* the level meters (level_meter.js) clear the GP-5 logo, fixed in the same corner */
 html[data-palette="poster"] .rig .rigbar .levels { margin-left: 72px; }
+@media (max-width: 560px) { html[data-palette="poster"] .rig .rigbar .levels:has(.lvlgain:not([hidden])) { flex-wrap: wrap; max-width: calc(100% - 72px); } }   /* OUT goes under IN beside the input gain */
 html[data-palette="poster"] .rig .lvlmeter { color: #ffffffb3; }
 
 
