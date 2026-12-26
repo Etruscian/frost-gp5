@@ -187,13 +187,19 @@ static void globals_service(uint32_t now)
     globals_due=0;
     if(!globals_write(now)){globals_due=1;globals_next=now+FROST_GLOBALS_RETRY_MS;}
 }
-/* Factory reset: erase the whole storage area (presets, AMP models, IRs, settings). */
+/* Factory reset: erase the whole storage area (presets, AMP models, IRs, settings) in one go, which takes seconds.
+ * The platform's LED code turns the footswitch red until a restart when the main loop is silent for a second (led.c),
+ * so it hears from here after every piece. */
+void led_set_effect(uint32_t on);
 static void globals_factory_erase(void)
 {
     unsigned s;
-    while(store_job.step)store_job_tick();
+    while(store_job.step){store_job_tick();led_set_effect(fw_active());}
     store_job_failed=0;
-    for(s=0;s<FROST_FILES_SECTORS;++s)if(!store_sector_blank(s))(void)frost_flash_erase(FROST_FILES_BASE+s*FROST_FILES_SECTOR);
+    for(s=0;s<FROST_FILES_SECTORS;++s)if(!store_sector_blank(s)){
+        (void)gp5_flash_erase_begin(FROST_FILES_BASE+s*FROST_FILES_SECTOR,FROST_STORE_SLICE_US);
+        do led_set_effect(fw_active());while(gp5_flash_service(FROST_STORE_SLICE_US));
+    }
     gp5_uart0_rx_err_clear();gp5_uart0_rx_int_clear();++files_epoch;
     globals_defaults(&globals);globals_instrument_kept=0;
 #ifdef FROST_BT_OWN
