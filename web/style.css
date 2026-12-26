@@ -379,7 +379,8 @@ select {
   appearance:none;
   -webkit-appearance:none;
   padding-right:40px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2386d9ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),linear-gradient(180deg,#192c42,#101d2e);
+  --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2386d9ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image:var(--select-caret),linear-gradient(180deg,#192c42,#101d2e);
   background-repeat:no-repeat;
   background-position:right 14px center,0 0;
   background-size:12px 8px,100% 100%;
@@ -1628,7 +1629,7 @@ button.presetnavname:disabled { cursor:default; opacity:.6; }
 @supports (appearance:base-select) {
   select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select) { appearance:base-select; }
   select:not([multiple]):not([size]) { display:inline-flex; justify-content:space-between; background-image:linear-gradient(180deg,#192c42,#101d2e); background-position:0 0; background-size:100% 100%; padding-right:14px; align-items:center; gap:12px; }
-  select::picker-icon { content:""; width:12px; height:8px; flex:none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2386d9ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; transition:transform .15s; }
+  select::picker-icon { content:""; width:12px; height:8px; flex:none; background: var(--select-caret) center/contain no-repeat; transition:transform .15s; }
   select:open { border-color:var(--blue); box-shadow:0 0 0 3px #4ec3ff18; }
   select:open::picker-icon { transform:rotate(180deg); }
   select::picker(select) { margin:6px 0; padding:6px; border:1px solid #3b607d; border-radius:12px; background:#101c2c; color:var(--txt); box-shadow:0 12px 30px #0009; min-width:anchor-size(width); max-width:calc(100vw - 32px); max-height:min(360px,50vh); overflow-y:auto; scrollbar-width:thin; }

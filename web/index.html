@@ -10,18 +10,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1.21.4">
-<link rel="stylesheet" href="rig.css?v=1.21.4">
-<link rel="stylesheet" href="color-shell.css?v=1.21.4">
-<link rel="stylesheet" href="color-kit.css?v=1.21.4">
-<link rel="stylesheet" href="color.css?v=1.21.4">
-<link rel="stylesheet" href="color-ui.css?v=1.21.4">
-<link rel="stylesheet" href="color-dark.css?v=1.21.4">
-<link rel="stylesheet" href="color-poster.css?v=1.21.4">
-<link rel="stylesheet" href="studio.css?v=1.21.4">
-<link rel="stylesheet" href="usage.css?v=1.21.4">
-<link rel="stylesheet" href="mobile.css?v=1.21.4">
-<link rel="stylesheet" href="studio-phone.css?v=1.21.4">
+<link rel="stylesheet" href="style.css?v=1.21.14">
+<link rel="stylesheet" href="rig.css?v=1.21.14">
+<link rel="stylesheet" href="color-shell.css?v=1.21.14">
+<link rel="stylesheet" href="color-kit.css?v=1.21.14">
+<link rel="stylesheet" href="color.css?v=1.21.14">
+<link rel="stylesheet" href="color-ui.css?v=1.21.14">
+<link rel="stylesheet" href="color-dark.css?v=1.21.14">
+<link rel="stylesheet" href="color-poster.css?v=1.21.14">
+<link rel="stylesheet" href="studio.css?v=1.21.14">
+<link rel="stylesheet" href="usage.css?v=1.21.14">
+<link rel="stylesheet" href="mobile.css?v=1.21.14">
+<link rel="stylesheet" href="studio-phone.css?v=1.21.14">
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -144,6 +144,7 @@
                 <button id="save-as-go" class="btn primary" type="button" disabled>Save</button>
               </div>
               <span id="save-why" class="why"></span>
+              <span class="phoneonly save-dirty" id="save-dirty" aria-hidden="true" hidden>Unsaved changes</span>
             </div>
           </div>
           <div class="signal">
@@ -163,6 +164,7 @@
           <div class="fxp-head"><h2 id="fxp-title">Effects</h2><span class="fxp-count" id="fxp-count" role="status"></span></div>
           <input id="fxp-search" type="search" placeholder="⌕  Search effects…" aria-label="Search effects to add" autocomplete="off">
           <div class="fxp-filters" id="fxp-filters" role="group" aria-label="Effect category"></div>
+          <label class="phoneonly fxp-category"><span>Effect category</span><select id="fxp-category"></select></label>
           <div class="fxp-list" id="fxp-list" role="list" aria-label="Effects to add"></div>
           <p class="fxp-hint" id="fxp-hint">Drag an effect between blocks to insert it, or onto a block to replace it. Click to add it after the selected block.</p>
         </aside>
@@ -447,6 +449,6 @@
   <div class="limithint">REMOVE AN EFFECT</div>
   <button class="btn small ghost" id="limit-close" type="button">OK</button>
 </div>
-<script type="module" src="app.js?v=1.21.4"></script>
+<script type="module" src="app.js?v=1.21.14"></script>
 </body>
 </html>

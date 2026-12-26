@@ -101,8 +101,13 @@ the browser blocks Bluetooth the button explains how to allow it.
 On a phone, the Frost skin has a short bar at the top with the connection state and
 **Bluetooth**, and the pages in a bar at the bottom (at the left with the phone on its
 side); **Menu** there has the other pages, **USB cable**, the skin and the language. In
-the Editor the signal chain slides sideways and stays above two sections: tap a block
-for its **Knobs**, or **Effects** to add one. In Presets, tap a preset to open its chain.
+the Editor the compact signal chain slides sideways. Tap a block to show its
+**Knobs**, including its bypass, CTL and move controls. Switching between blocks
+in **Knobs** keeps your scroll position. Tap **Effects**
+to browse or add effects, and use the **Effect category** dropdown to narrow
+the list. **Save to slot** and **Save as…** stay above the page
+navigation while you edit, with an **Unsaved changes** label when there are live
+edits to save. In Presets, tap a preset to open its chain.
 
 Each effect keeps its category colour, the same as on the pedal's
 screen: orange overdrive, red distortion, green delay, purple reverb, cyan
@@ -179,10 +184,10 @@ removes an inserted effect again in one step. Removing an effect closes the
 gap. After an insert or a move, the pedal's screen lists the effects in the
 same order, followed by the free blocks.
 
-In the Frost skin, each loaded effect card has a small **CTL** button at its
-top left. Click it to include or remove that block from the preset's footswitch
-CTL group without opening its inspector or changing the selected block. The
-button and inspector CTL state stay in sync. Firmware without CTL support
+On desktop in the Frost skin, each loaded effect card has a small **CTL**
+button at its top left. Click it to include or remove that block from the
+preset's footswitch CTL group without changing the selected block. On mobile,
+tap a block and use **CTL** in its controls. Firmware without CTL support
 shows the button disabled. Save the preset to keep the assignment.
 
 To change the order, **drag a block** onto another position. The other blocks
