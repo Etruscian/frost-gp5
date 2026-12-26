@@ -49,10 +49,10 @@ and read the pedal again. Hard reload with Ctrl+Shift+R after a website update.
 It is useful for exploring the interface, not for judging the sound or testing
 real hardware compatibility. Use the connection control to disconnect when
 finished. Listen through the GP-5's normal audio output; only the [Looper](#looper)
-records the pedal's USB audio in the browser. The release firmware includes USB audio and BLE MIDI,
+records the pedal's USB audio in the browser. The release firmware includes USB audio, Bluetooth audio and BLE MIDI,
 as described in the [build guide](Build%20Firmware.md);
-other recording and playback use a computer audio application. BLE MIDI does not
-stream phone audio.
+other recording and playback use a computer audio application. For music
+from a phone see the [User Guide](User%20Guide.md#play-music-from-a-phone).
 
 <p align="center"><img src="../assets/docs/website-connect.webp" alt="Frost Studio welcome screen with Install Frost first as the main blue button and Already installed? Connect GP-5 below" width="760"><br><sub>First visit: install Frost first; connecting an existing Frost pedal is the secondary action</sub></p>
 
@@ -758,7 +758,8 @@ available. Website deployment does not update a connected pedal.
 
 The editor also connects over Bluetooth LE in Chrome or Edge on a computer or
 Android (not on iPhone or iPad). On the GP-5 turn on **SYSTEM > BLUETOOTH**,
-open the page, press **Bluetooth** and choose **Frost**. It is slower than USB. The pedal keeps one
-Bluetooth connection at a time: if **Frost** is not in the list, disconnect other
+open the page, press **Bluetooth** and choose **Frost MIDI** (**Frost** in versions without Bluetooth
+audio). **Frost Audio** is for music only. It is slower than USB. The pedal keeps one
+Bluetooth MIDI connection at a time: if **Frost MIDI** is not in the list, disconnect other
 controllers and apps from it.
 Firmware installation still needs a USB cable.

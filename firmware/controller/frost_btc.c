@@ -1,4 +1,4 @@
-/* Frost's own Bluetooth Classic link, first step (a test image only, FROST_BT_OWN): the pedal waits to be called
+/* Frost's own Bluetooth Classic link, for music from a phone (FROST_BT_OWN): the pedal waits to be called
  * (page scan), takes the caller's FHS, follows it to its channel and keeps the link in step. The
  * messages of the link itself go to frost_btc_link.c; what happened is counted here and read over USB.
  *

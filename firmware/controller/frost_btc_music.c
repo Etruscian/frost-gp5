@@ -1,5 +1,5 @@
-/* The music of Frost's own Bluetooth (frost_btc_link.c), from SBC frames to the USB playback's way into the DSP. A --bt-own
- * test image only. */
+/* The music of Frost's own Bluetooth (frost_btc_link.c), from SBC frames to the USB playback's way into the DSP. Only
+ * with FROST_BT_OWN. */
 #if defined(FROST_BT_OWN) || defined(FROST_BTC_HOST)
 #include <stdint.h>
 #include <string.h>

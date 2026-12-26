@@ -1,4 +1,4 @@
-/* Joins Frost's own classic radio (frost_btc.c) with its link manager and pairing (frost_lmp.c); a --bt-own test image only.
+/* Joins Frost's own classic radio (frost_btc.c) with its link manager and pairing (frost_lmp.c); only with FROST_BT_OWN.
  * Link keys are here in RAM; bt_keys.h keeps them in the flash store. Nothing here reports a key. */
 #if defined(FROST_BT_OWN) || defined(FROST_BTC_HOST)
 #include <string.h>

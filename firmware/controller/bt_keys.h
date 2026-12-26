@@ -1,6 +1,6 @@
 #ifndef FROST_BT_KEYS_H
 #define FROST_BT_KEYS_H
-/* Frost's own Bluetooth Classic link (frost_btc.c; --bt-own test images) comes on with the pedal, and the devices paired with
+/* Frost's own Bluetooth Classic link (frost_btc.c; Bluetooth audio) comes on with the pedal, and the devices paired with
  * it outlive a power-off. Main loop only.
  * SYSTEM > BLUETOOTH turns it on and off with Bluetooth MIDI. A new device can pair for two minutes after that setting is
  * turned on, and after the pedal starts with no device kept.

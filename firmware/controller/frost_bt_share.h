@@ -1,5 +1,5 @@
 /* The radio's window table, shared by Frost's own Bluetooth Classic link (frost_btc.c) and OpenGP5's BLE driver beside it
- * (bt/ble.c, as tools/media_compat.py adapts it for a --ble-beside test image). Only with FROST_BLE_BESIDE.
+ * (bt/ble.c, as tools/media_compat.py adapts it for --ble-beside). Only with FROST_BLE_BESIDE.
  *
  * At each slot (625 us) the core starts what the entry slot & 15 of the table says: 1 a classic window (frost_btc.c's link
  * structure), 2 a BLE event (one of ble.c's control structures). Alone, the classic link writes a window in every turn of

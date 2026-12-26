@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frost's own Bluetooth Classic link over USB (a --bt-own test image): read its counters. It changes nothing:
+"""Frost's own Bluetooth Classic link over USB (an image with Bluetooth audio): read its counters. It changes nothing:
 SYSTEM > BLUETOOTH on the pedal turns the link on and off, and turning it on lets a new device pair.
 
   bt_own.py read | watch [seconds] | share
@@ -59,7 +59,7 @@ def main(argv):
     link=gp5_link.open_link()
     def ask(q):
         r=gp5_link.ask(link,list(q),timeout=3.0)
-        if not r:raise SystemExit('No answer: is this the --bt-own test image?')
+        if not r:raise SystemExit('No answer: does this image have Bluetooth audio?')
         return r
     what=argv[0] if argv else 'read'
     if what=='share':print(share(ask(bytes((0x7E,0x5B,0x10)))));return

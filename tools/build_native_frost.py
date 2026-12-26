@@ -178,8 +178,8 @@ def main():
     parser.add_argument("--cab", required=True, type=Path, help="built-in cab: 512-tap 48 kHz CAB1 file")
     parser.add_argument("--channel", choices=("beta", "release"), default="release")
     parser.add_argument("--beta-number", type=int, default=1)
-    parser.add_argument("--bt-own", action="store_true", help="a TEST image with Frost's own Bluetooth Classic link (never a release)")
-    parser.add_argument("--ble-beside", action="store_true", help="with --bt-own: Bluetooth MIDI stays on beside that link (a TEST image)")
+    parser.add_argument("--no-bluetooth-audio", dest="bluetooth_audio", action="store_false",
+                        help="leave out music from a phone (Frost's own Bluetooth Classic link); Bluetooth MIDI stays")
     options = parser.parse_args()
     cabinet, taps = read_cab(options.cab)
     # As loud as an imported cabinet: those are levelled to a response peak of one when they load (ir_normalize.h).
@@ -194,14 +194,13 @@ def main():
     run(sys.executable, "-B", source / "tools/prepare_gp5.py", "--platform", options.platform.resolve(),
         "--media-platform", options.media_platform.resolve(), "--stage", stage, "--channel", options.channel,
         "--beta-number", str(options.beta_number), "--audio-input", "adc", "--audio-output", "line-test", "--control-scheduler",
-        "--large-code", "--xflash", "--overlays", "--reverb-int16", "--dsp-usage", "--ir-link", *(["--bt-own"] if options.bt_own else []),
-        *(["--ble-beside"] if options.ble_beside else []), cwd=source, env=env)
+        "--large-code", "--xflash", "--overlays", "--reverb-int16", "--dsp-usage", "--ir-link", *(["--bt-own", "--ble-beside"] if options.bluetooth_audio else []), cwd=source, env=env)
     frost = stage / "firmwares/frost"
     shutil.copyfile(source / "firmware/dsp/nam_link.h", frost / "dsp/nam_link.h")
     for processor in ("dsp", "nds32"):
         shutil.copytree(source / "firmware/native_link", frost / processor / "firmware/native_link")
     # The music from Bluetooth joins the sound in the audio interrupt: that part runs from RAM too.
-    hot_bt = ("frost_bts_pull", "bts_feed") if options.bt_own else ()
+    hot_bt = ("frost_bts_pull", "bts_feed") if options.bluetooth_audio else ()
     adapt_controller(stage, platform, HOT + hot_bt)
     andes = tools / "andes/v3s/nds32le-elf-mculib-v3s/bin"
     kernel_test(work, source, andes)
@@ -216,6 +215,7 @@ def main():
     record = {"frost_revision": git(ROOT, "rev-parse", "HEAD"),
               "source_dirty": bool(git(ROOT, "status", "--porcelain")),
               "nam_loader_revision": NAM_LOADER_COMMIT,
+              "bluetooth_audio": options.bluetooth_audio,
               "built_in_capture": None, "cab_sha256": hashlib.sha256(cabinet).hexdigest(), "cab_gain": level,
               "image": image.name, "bytes": image.stat().st_size, "sha256": hashlib.sha256(image.read_bytes()).hexdigest()}
     (work / "build-input.json").write_text(json.dumps(record, indent=2) + "\n")

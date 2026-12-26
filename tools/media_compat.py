@@ -119,7 +119,7 @@ def own(s):
     return replace(s,'    uint32_t now = gp5_ms(), on;\n    if (ble.state == BLE_OFF) return;',
         '    uint32_t now = gp5_ms(), on;\n    frost_btc_poll();\n    if (ble.state == BLE_OFF) return;')
 
-# BLE beside the own classic link (--ble-beside, a test image only). frost_btc.c keeps its places in the radio's exchange
+# BLE beside the own classic link (--ble-beside). frost_btc.c keeps its places in the radio's exchange
 # memory: its link structure from 0x100, its descriptors and control buffers up to 0x3BF, its cipher area from 0xF5E, its
 # data at 0x1C00 and from 0x2000. ble.c's structures, which lay over those, move together by 0x30A and stay below 4 KB as
 # before; only its eight receive buffers go above, as the link's own receive buffers already are. The window table (0x000)
@@ -225,9 +225,9 @@ def long_packets(s):
     return s
 
 def apply(stage,source,bt_own=False,ble_beside=False):
-    # bt_own: a local test image with Frost's own Bluetooth Classic link (firmware/controller/frost_btc.c), which
-    # comes on with the pedal and keeps its pairings (bt_keys.h). Off by default; with it off nothing here changes.
-    # ble_beside (needs bt_own): BLE-MIDI stays on beside that link (beside() above, frost_bt_share.h). Off by default.
+    # bt_own: Bluetooth audio, Frost's own Bluetooth Classic link (firmware/controller/frost_btc.c), which
+    # comes on with the pedal and keeps its pairings (bt_keys.h). tools/build_native_frost.py asks for both; with it off nothing here changes.
+    # ble_beside (needs bt_own): BLE-MIDI stays on beside that link (beside() above, frost_bt_share.h).
     if ble_beside and not bt_own:raise ValueError('ble_beside needs bt_own')
     source,revision=validate(source)
     app=stage/'platform/nds32';up=source/'platform/nds32'
@@ -342,5 +342,5 @@ uint32_t gp5_ms(void);
             p=stage/'firmwares/frost/nds32'/name;p.write_text('#define FROST_BLE_BESIDE 1\n'+p.read_text(),newline='\n')
     p=stage/'platform/dsp/responder.c';p.write_text('#define FROST_USB_AUDIO 1\n'+p.read_text(),newline='\n')
     p=stage/'firmwares/frost/nds32/firmware.c';p.write_text('#define FROST_USB_AUDIO 1\n'+p.read_text(),newline='\n')
-    return dict(commit=revision,source_sha256=hashes,usb_audio='stereo-16bit-44100',bluetooth=('BLE-MIDI beside the own classic link (test)' if ble_beside else 'BLE-MIDI + own classic link (test)') if bt_own else 'BLE-MIDI',
+    return dict(commit=revision,source_sha256=hashes,usb_audio='stereo-16bit-44100',bluetooth=('BLE-MIDI + audio' if ble_beside else 'audio (BLE-MIDI until it starts)') if bt_own else 'BLE-MIDI',
                 recording='post-effects/pre-master/pre-playback',physical_validation=False)

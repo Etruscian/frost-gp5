@@ -5,8 +5,8 @@
 Set your controller to **MIDI channel 1**.
 
 The release firmware also accepts these same
-messages from a BLE MIDI client. It advertises as **Frost**. BLE MIDI is
-wireless control, not Bluetooth audio; firmware installation remains USB-only.
+messages from a BLE MIDI client. It advertises as **Frost MIDI**
+(**Frost** in versions without Bluetooth audio). **Frost Audio** is for music only; firmware installation remains USB-only.
 See [Build Firmware](Build%20Firmware.md) for the profile and qualification status.
 You can use these instructions in a controller editor without typing raw MIDI bytes.
 
@@ -431,10 +431,13 @@ to its input; that can create feedback.
 3. Press a footswitch to check. It sends the same messages as over USB.
 
 It connects again by itself after either device was switched off. The pedal holds
-one Bluetooth connection at a time: while the Chocolate Plus is connected, a phone
+one Bluetooth MIDI connection at a time: while the Chocolate Plus is connected, a phone
 or the website cannot connect over Bluetooth, and while one of those is connected,
 the Chocolate Plus cannot. If it does not connect, disconnect it from any phone
 first (forget **FootCtrlPlus** in the phone's Bluetooth settings).
+
+A phone can still play music through **Frost Audio** beside it; that combination has not
+been tested on the pedal yet.
 
 This was tested on one Chocolate Plus. Other controllers that connect to a
 Bluetooth MIDI device by themselves may work too, but have not been tested.

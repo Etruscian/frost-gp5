@@ -57,7 +57,7 @@ unsigned fw_media_host(const uint8_t *q,unsigned n,uint8_t *p,unsigned max)
     }
 #endif
 #ifdef FROST_BT_OWN
-    /* 7E 5B 0E k: Frost's own classic link (frost_btc.c; a --bt-own test image only). k 0 to 15: the counters,
+    /* 7E 5B 0E k: Frost's own classic link (frost_btc.c; only with Bluetooth audio). k 0 to 15: the counters,
      * the link's memory and its events (never a key). Read-only: SYSTEM > BLUETOOTH switches the link and opens a pairing. */
     if(n==4 && q[0]==0x7e && q[1]==0x5b && q[2]==0x0e && q[3]<0x10){
         extern unsigned frost_btc_report(uint8_t *,unsigned,unsigned);

@@ -435,16 +435,17 @@ uses the existing MIDI handler with separate USB/BLE SysEx parser storage.
 Short device checks have exercised USB recording/playback with a BLE MIDI
 connection and IR processing, and received MIDI messages over BLE. USB audio/BLE
 remains experimental: long-session audio continuity and heavy-chain headroom
-are not qualified. Host tests do not measure physical real-time load. It supports BLE MIDI, not
-Bluetooth audio streaming. The build in section 6 has both features.
+are not qualified. Host tests do not measure physical real-time load. The build in
+section 6 has these features and Bluetooth audio.
 
-### Bluetooth audio (test images only)
+### Bluetooth audio
 
-`tools/build_native_frost.py --bt-own --ble-beside` adds Frost's own Bluetooth
+The build in section 6 includes Frost's own Bluetooth
 Classic link: a phone plays music into the pedal's sound as "Frost Audio" while
-Bluetooth MIDI goes on as "Frost MIDI". Both options are off by default, and with
-them off the image does not change. It is a test, not for a release: the randomness its
-pairing uses has not been measured. SYSTEM > BLUETOOTH turns it on and off, and
+Bluetooth MIDI goes on as "Frost MIDI". `--no-bluetooth-audio` leaves the link out of a
+local build; `tools/build.py release` always includes it. The randomness its pairing
+uses comes from radio timing: it was measured on one pedal, not proven, and not compared
+across restarts. SYSTEM > BLUETOOTH turns it on and off, and
 turning it on lets a new device pair for two minutes. Up to four paired devices
 are kept in the flash store, whose keys no command reads out.
 `tools/bt_own.py` shows the link's counters over USB.
@@ -541,7 +542,7 @@ deploy, flash, establish audible continuity or approve a stable release.
 ## 10. Publish a preview release and deploy GitHub Pages
 
 The release has one firmware file, `Frost_GP5_<version>.bin`, containing
-USB audio, USB MIDI, BLE MIDI and all effect/preset/IR changes. The matching
+USB audio, USB MIDI, BLE MIDI, Bluetooth audio and all effect/preset/IR changes. The matching
 ZIP contains this same image plus the seven guides and public images.
 This is a preview release. USB audio/BLE and audible preset-switching
 qualification remain open;
