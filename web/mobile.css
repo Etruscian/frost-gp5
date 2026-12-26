@@ -237,6 +237,7 @@
 /* ---- how to allow Bluetooth on an http address (bluetooth_help.js) ---- */
 .blehelp { box-sizing: border-box; width: min(480px, calc(100vw - 20px)); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 16px; border: 1px solid #ffffff33; border-radius: 16px; background: #0f1823; color: #fff; font-size: 14px; line-height: 1.35; overflow: hidden auto; }
 @layer phone { .blehelp, .blehelp * { text-transform: none !important; } }   /* the link and the address are read and typed as they are */
+@layer phone { html:root[data-palette] .valuebubble { font-size: 30px !important; font-weight: 700 !important; } }   /* the one large number: over the finger on a knob */
 .blehelp::backdrop { background: #000a !important; }
 html[data-palette="poster"]:not([data-tone="dark"]) .blehelp { background: #ECE6D6 !important; color: #0E0E0E !important; border-color: #0E0E0E !important; }
 .blehelp h2 { margin: 0 0 6px !important; font-size: 18px !important; line-height: 1.2 !important; }
@@ -333,7 +334,7 @@ html[data-palette="poster"]:not([data-tone="dark"]) .blehelp .blehelp-copy butto
   :where(html[data-palette="poster"]) #view-presets .libplog { display: grid !important; gap: 8px !important; padding: 0 !important; list-style: none !important; }
   :where(html[data-palette="poster"]) #view-presets .libplog:empty { display: none !important; }
   :where(html[data-palette="poster"]) #view-presets .libplog li { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 2px 10px !important; padding-bottom: 8px !important; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important; overflow-wrap: anywhere !important; }
-  @media (orientation: landscape) {   /* the two actions side by side */
+  @media (min-width: 560px) and (orientation: landscape) {   /* the two actions side by side */
     :where(html[data-palette="poster"]) #view-presets .libside { padding: 8px 14px !important; }
     :where(html[data-palette="poster"]) #view-presets .libphone { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 12px !important; }
     :where(html[data-palette="poster"]) #view-presets .libphone > :not(.libpcard) { grid-column: 1 / -1 !important; }
@@ -677,4 +678,14 @@ html[data-palette="poster"]:not([data-tone="dark"]) .blehelp .blehelp-copy butto
     /* what picks a model on the left, the quality on the right, the knobs between them with their names beside them */
   }
 }
+}
+
+/* Every skin: the effects library, and what the keyboard leaves of the page for dialogs and lists (phone_keyboard.js) */
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  html:root[data-keyboard] dialog[open] { top: var(--kb-top); bottom: var(--kb-bottom); max-height: calc(var(--kb-height) - 12px); overflow-y: auto; }
+  html:root[data-keyboard] dialog.fx-dialog[open] { bottom: auto; height: var(--kb-height); max-height: none; overflow: hidden; }
+  /* the library covers the whole phone: nothing to blur behind it, and a filter per picture costs a phone a lot */
+  html:root dialog.fx-dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html:root .fx-dialog .fx-mini > svg { filter: none !important; }
+  html:root[data-keyboard] .presetpicklist { max-height: max(120px, calc(var(--kb-height) * .4)); }
 }

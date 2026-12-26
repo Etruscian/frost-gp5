@@ -126,7 +126,9 @@ in **Knobs** keeps your scroll position. Tap **Effects**
 to browse or add effects, and use the **Effect category** dropdown to narrow
 the list. **Save to slot** and **Save as…** stay above the page
 navigation while you edit, with an **Unsaved changes** label when there are live
-edits to save. In Presets, tap a preset to open its chain.
+edits to save. While you type, the bars at the bottom step aside for the keyboard.
+While a finger turns a knob, in every skin, its value floats above in large type.
+In Presets, tap a preset to open its chain.
 
 Each effect keeps its category colour, the same as on the pedal's
 screen: orange overdrive, red distortion, green delay, purple reverb, cyan
