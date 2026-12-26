@@ -1348,6 +1348,12 @@ and exits.
 | SYSTEM | **RESET** (reset settings) | asks first | Reset global preferences while retaining stored sounds and songs |
 | SYSTEM | **FACTORY** (factory reset) | asks first | Erase user presets, models, cabinets, songs and settings after confirmation |
 
+To do a full factory reset, back up the GP-5 in
+[Frost Studio](Website%20Guide.md#back-up-everything) first. Then go to
+**GLOBAL SETTINGS → SYSTEM → FACTORY**. Select **YES** at **ERASE EVERYTHING?**,
+then **ERASE ALL** at **ERASE AMPS AND IRS TOO?**. The factory presets return
+after the reset. Use **SYSTEM → RESET** to restore only global settings.
+
 Global EQ follows the complete effect chain, consumes no effect slot and stays
 the same when switching presets. It also remains active during MIDI global
 bypass, as an output correction. Flat global EQ skips its audio processing.
