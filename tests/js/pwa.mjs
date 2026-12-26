@@ -95,7 +95,12 @@ try {
     url: scope + suffix, method, mode, headers: new Headers()
   });
   offline = true;
-  assert.equal(await (await old('fetch', { request: req('', 'navigate') })).text(), html);
+  // The editor's own addresses (#live, #presets...) are the same page: request.url keeps the # part.
+  for (const page of ['', '#live', '#presets', 'index.html#about']) {
+    const reply = old('fetch', { request: req(page, 'navigate') });
+    assert.ok(reply, 'worker answers ' + (page || 'the start address'));
+    assert.equal(await (await reply).text(), html);
+  }
   assert.ok((await old('fetch', { request: req('app.js?v=' + first.web.version + '-' + first.web.build) })).ok);
   assert.ok((await old('fetch', { request: req('effects-48k.json') })).ok);
   // A cold offline skin switch must use the same fingerprint as the cached

@@ -71,6 +71,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
+  url.hash = '';   // the editor's #live, #presets... are one page
   if (!url.href.startsWith(scope)) return;
   // Only explicitly listed editor pages are cached navigations. Keep
   // matching HTML and assets together until the next release activates.
