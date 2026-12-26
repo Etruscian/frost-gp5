@@ -22,11 +22,12 @@ static inline __attribute__((always_inline)) float sy_exp2(float x)   /* 2^x, x 
     return v.f*(1.0f+fr*(0.6960656f+fr*(0.2244002f+fr*0.0794938f)));
 }
 static inline __attribute__((always_inline)) float sy_flush(float v){return (v<1e-20f && v>-1e-20f)?0.0f:v;}
-/* PolyBLEP correction for a step of +1 .. -1 at phase 0; t in [0,1), r = 1 / step. */
-static inline __attribute__((always_inline)) float sy_blep(float t,float dt,float r)
+/* PolyBLEP correction for a step of +1 .. -1 at phase 0; t in [0,1), dt the step the
+ * oscillator takes now (gliding or not: a target note's step here made spikes of 100 and more). Divides only at an edge. */
+static inline __attribute__((always_inline)) float sy_blep(float t,float dt)
 {
-    if(t<dt){t*=r;return t+t-t*t-1.0f;}
-    if(t>1.0f-dt){t=(t-1.0f)*r;return t*t+t+t+1.0f;}
+    if(t<dt){t/=dt;return t+t-t*t-1.0f;}
+    if(t>1.0f-dt){t=(t-1.0f)/dt;return t*t+t+t+1.0f;}
     return 0.0f;
 }
 
@@ -52,35 +53,33 @@ FROST_HOT FROST_NOINLINE FROST_OVL(synth) void frost_synth_block(void *state,con
         envoct=frost_clampf(p[4],0.0f,100.0f)*(SY_OCTAVES/100.0f),
         a_att=1.0f/(0.002f*FROST_FS),
         a_rel=1.0f/(0.02f*sy_exp2(frost_clampf(p[5],0.0f,100.0f)*0.0664386f)*FROST_FS),   /* 20 .. 2000 ms */
-        gl=frost_clampf(p[6],0.0f,100.0f),
-        a_gl=gl<=0.0f?1.0f:1.0f/(0.003f*gl*FROST_FS),                         /* 0 .. 300 ms */
+        gl=0.003f*FROST_FS*frost_clampf(p[6],0.0f,100.0f),                    /* 0 .. 300 ms, in samples */
+        a_gl=gl<=1.0f?1.0f:1.0f/gl,   /* never over 1: a knob on its way to 0 passes tiny values, and the slide ran away */
         gain=q>=0.7071068f?1.0f:q*1.4142136f,                                   /* tamed resonance, as STEPS */
         mix=frost_clampf(p[7],0.0f,100.0f)*0.01f,
         level=frost_clampf(p[8],0.0f,100.0f)*0.02f,
         a_hp=0.00326181807f;                                                         /* frost_onepole(25 Hz) */
     float hp=s->hp,ff1=s->ff1,ff2=s->ff2,inc=s->inc,phase=s->phase,env=s->env,low=s->low,band=s->band,f=s->f;
     unsigned tick=s->tick;
-    float il=0.0f,r=0.0f;   /* inv/mult for il (inv 0: r 0, as 0/mult) */
     (void)p_start;
     for(i=0;i<n;++i){
         const float xi=x[i],ax=xi<0.0f?-xi:xi;
-        float d,h,v,dt,t,wet,target,inv;unsigned hi;
+        float d,h,v,dt,t,wet,target;unsigned hi;
         /* tracking (effects/common/note_track.h) */
         hp+=a_hp*(xi-hp);d=xi-hp;
         if(FROST_NT_LOW(&s->lo,d)){ff1=-ff1;if(ff1>0.0f)ff2=-ff2;}
         (void)FROST_NT_HIGH(&s->hi,d);
         hi=frost_nt_use_high(&s->lo,&s->hi);
-        {const FrostNoteTrack *tr=hi?&s->hi:&s->lo;target=tr->target;inv=tr->inv;}
+        {const FrostNoteTrack *tr=hi?&s->hi:&s->lo;target=tr->target;}
         /* oscillator */
         inc+=a_gl*(target-inc);
         dt=inc*mult;if(dt>0.45f)dt=0.45f;
         phase+=dt;if(phase>=1.0f)phase-=1.0f;
-        if(inv!=il){il=inv;r=inv/mult;}   /* the same r while the note holds: one divide per note change (2026-12-24) */
-        {   /* r: 1 / dt, from the target (exact once the glide settles) */
+        {
          if(wave==0u && oct!=3u && !hi)v=SY_SQR*(oct==2u?s->lo.sq:oct==1u?ff1:ff2);
-         else if(wave==1u){v=2.0f*phase-1.0f;v-=sy_blep(phase,dt,r);}
-         else if(wave==0u){v=phase<0.5f?1.0f:-1.0f;v+=sy_blep(phase,dt,r);t=phase+0.5f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt,r);v*=SY_SQR;}
-         else if(wave==2u){v=phase<0.25f?1.0f:-1.0f;v+=sy_blep(phase,dt,r);t=phase+0.75f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt,r);v=SY_PULSE*(v+0.5f);}
+         else if(wave==1u){v=2.0f*phase-1.0f;v-=sy_blep(phase,dt);}
+         else if(wave==0u){v=phase<0.5f?1.0f:-1.0f;v+=sy_blep(phase,dt);t=phase+0.5f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt);v*=SY_SQR;}
+         else if(wave==2u){v=phase<0.25f?1.0f:-1.0f;v+=sy_blep(phase,dt);t=phase+0.75f;if(t>=1.0f)t-=1.0f;v-=sy_blep(t,dt);v=SY_PULSE*(v+0.5f);}
          else if(wave==3u){   /* sine: a parabola per half cycle, then one correction step (about 0.1 %), no libm */
              t=1.0f-2.0f*phase;v=4.0f*t*(1.0f-__builtin_fabsf(t));v=SY_SINE*(v+0.225f*(v*__builtin_fabsf(v)-v));}
          else v=1.0f-4.0f*__builtin_fabsf(phase-0.5f);}   /* triangle: no step, so no PolyBLEP */

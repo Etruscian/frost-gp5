@@ -76,6 +76,29 @@ class SynthTests(Probe,unittest.TestCase):
         self.assertLess(pitch(mid,100,240),205)
         y=self.render(x,{WAVE:SAW,GLIDE:0.,**self.OPEN})
         self.assertLess(abs(pitch(y[FS//2+FS//10:FS//2+FS//4],100,240)-220),3)
+    def test_glide_down_has_no_spikes(self):
+        """A slide from a high note to a low one stays near the level of the notes. The edge smoothing once used the
+        target note's step while the oscillator still ran at the old one: peaks over 16, which mute the pedal."""
+        x=[]
+        for f in (1174.66,82.41,880.,82.41):x+=note(f,FS//4,.9,1.)
+        for wave in (SQR,SAW,PULSE):
+            for octave in (2.,3.):
+                for glide in (10.,50.,100.):
+                    y=self.render(x,{WAVE:wave,OCTAVE:octave,GLIDE:glide,CUTOFF:100.,RESO:0.,LEVEL:100.})
+                    self.assertLess(max(map(abs,y)),2.,(wave,octave,glide))
+    def test_moving_glide_keeps_the_sound(self):
+        """The GLIDE knob moved while playing, through the chain and its knob smoothing: on its way to 0 it passes tiny
+        values, where the slide once ran away (steps over 1) and the faults muted the pedal until a restart."""
+        c=self.c;c.lib_set.argtypes=[ct.c_uint,ct.c_uint,ct.c_uint,ct.c_float]
+        x=[]
+        for f in (110.,147.,196.,130.8,220.,98.)*2:x+=note(f,FS//8,.4,3.)
+        for wave in (SQR,SAW,PULSE,SINE,TRI):
+            for moves in ({100:50.,400:0.},{300+4*i:float(v) for i,v in enumerate((1,2,3,2,1,0,1,0,2,0))}):
+                c.lib_init(0);self.assertTrue(c.lib_configure(0,(ct.c_uint*1)(self.TYPE),1));c.lib_enable(0,0,1);c.lib_set(0,0,WAVE,wave);peak=0.
+                for b in range(len(x)//64):
+                    if b in moves:self.assertTrue(c.lib_set(0,0,GLIDE,moves[b]))
+                    y=(ct.c_float*64)();c.lib_process(0,(ct.c_float*64)(*x[64*b:64*b+64]),y,64,64);peak=max(peak,max(map(abs,y)))
+                self.assertEqual(c.lib_faults(0),0,(wave,moves));self.assertLess(peak,1.,(wave,moves))
     def test_sine_and_triangle_are_pure(self):
         """SINE has almost nothing above the note; TRI has odd harmonics at about 1/9, 1/25 of it, no even ones."""
         f=220.;x=note(f,FS//2)
