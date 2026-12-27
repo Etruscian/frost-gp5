@@ -1,6 +1,7 @@
 import ctypes as ct
 import math
 import os
+import random
 from pathlib import Path
 import sys
 import unittest
@@ -14,6 +15,7 @@ class GuardedTests(unittest.TestCase):
         cls.c=ct.CDLL(str(build(ROOT/('build/guarded'+('.dll' if os.name=='nt' else '.so')),
                               ROOT/'tests/guarded_host.c')))
         cls.c.guarded_process.argtypes=cls.c.guarded_legacy.argtypes=[ct.POINTER(ct.c_float),ct.POINTER(ct.c_float),ct.c_uint,ct.c_uint]
+        cls.c.guarded_copy_matches.argtypes=[ct.POINTER(ct.c_uint32),ct.c_uint]
         cls.c.chain_faults.restype=ct.c_uint32
     def setUp(self):self.c.guarded_init()
     def run_block(self,values,amp=0,inplace=False,legacy=False):
@@ -31,6 +33,18 @@ class GuardedTests(unittest.TestCase):
                     result,data=self.run_block(values[start:start+chunk],amp,inplace=True)
                     self.assertEqual(result,1);actual+=data
                 self.assertEqual(actual,expected)
+    def test_combined_check_and_copy_does_what_the_two_separate_loops_did(self):
+        # Zeros, the limit 16.0 and its neighbours, the largest number, infinities and NaNs, as raw float bits.
+        edges=[v|sign for v in (0,1,0x3f800000,0x417fffff,0x41800000,0x41800001,0x7f7fffff,0x7f800000,0x7f800001,0x7fc00000,0x7fffffff)
+               for sign in (0,0x80000000)]
+        rng=random.Random(5)
+        def check(bits):self.assertEqual(self.c.guarded_copy_matches((ct.c_uint32*max(len(bits),1))(*bits),len(bits)),1,bits)
+        for n in (0,1,2,3,5,64):
+            for value in edges:
+                for position in range(n):
+                    bits=[0x3e800000]*n;bits[position]=value;check(bits)
+            check([0x3e800000]*n)
+        for _ in range(20000):check([rng.randrange(1<<32)])
     def test_fault_discards_prefix_and_stops_callbacks_after_single_reset(self):
         self.c.guarded_fire(3)
         result,data=self.run_block([.25]*64,amp=1)

@@ -489,9 +489,27 @@ FROST_XCODE FROST_NOINLINE static int frost_chain_silent_block(FrostChain *s,flo
 #endif
     return r;
 }
+/* Copy the block and check it on the way. Returns 1 when every sample is frost_signal_valid; at the first
+ * other sample it stops and returns 0, with part of the output written (every caller then fills all of it).
+ * The integer test is frost_signal_valid itself: shifting the sign out leaves the size of the float in an
+ * order that integers share, with infinity and NaN above every number. 0x83000000 is the limit, 16.0. */
+#define FROST_SIGNAL_LIMIT_SHIFTED 0x83000000u
+static inline __attribute__((always_inline)) unsigned copy_valid(const float *input,float *output,unsigned count)
+{
+    typedef uint32_t __attribute__((may_alias)) Bits;
+    const Bits *from=(const Bits *)(const void *)input;
+    Bits *to=(Bits *)(void *)output;
+    const Bits *end=from+count;
+    while(from!=end){
+        uint32_t sample=*from++;
+        *to++=sample;
+        if((sample<<1)>FROST_SIGNAL_LIMIT_SHIFTED)return 0;
+    }
+    return 1;
+}
 FROST_HOT FROST_CORE FROST_AUDIO_RAM int frost_chain_process_guarded(FrostChain *s,const float *input,float *output,unsigned count,const FrostAmpStage *amp)
 {
-    unsigned i,n,result,fading;uint32_t begin,end;
+    unsigned i,result,fading;uint32_t begin,end;
     frost_side_begin();                     /* beta.14: stereo effects write this block's side */
     if(s->transition==FROST_ROUTE_QUIET || s->transition==FROST_ROUTE_COMMIT)
         return frost_chain_silent_block(s,output,count,amp);
@@ -505,15 +523,19 @@ FROST_HOT FROST_CORE FROST_AUDIO_RAM int frost_chain_process_guarded(FrostChain 
      * fault counted (the line test then latches mute), output silenced. */
     if(!count)return 1;
     if(fading && FROST_ROUTE_FADE-s->fade_position<count){FROST_PROFILE_BLOCK(1);return frost_chain_guarded_fault(s,output,count,amp);}
-    for(n=0;n<count;++n)if(!signal_valid(input[n])){FROST_PROFILE_BLOCK(1);return frost_chain_guarded_fault(s,output,count,amp);}
+    if(!copy_valid(input,output,count)){
+        FROST_PROFILE_BLOCK(1);
+        /* Keeps this function at its 0x400 bytes, so no later LARGE code moves. Never runs in normal use. */
+        __asm__ volatile(".rept 10\n\tnop\n\t.endr");
+        return frost_chain_guarded_fault(s,output,count,amp);
+    }
 #else
     if(!count)return frost_chain_process_core(s,input,output,count,amp,1);
     if(fading && FROST_ROUTE_FADE-s->fade_position<count){FROST_PROFILE_BLOCK(1);return frost_chain_process_core(s,input,output,count,amp,1);}
-    for(n=0;n<count;++n)if(!signal_valid(input[n])){FROST_PROFILE_BLOCK(1);return frost_chain_process_core(s,input,output,count,amp,1);}
+    if(!copy_valid(input,output,count)){FROST_PROFILE_BLOCK(1);return frost_chain_process_core(s,input,output,count,amp,1);}
 #endif
     FROST_PROFILE_BLOCK(0);
     s->started=1;
-    if(output!=input)for(n=0;n<count;++n)output[n]=input[n];
     for(i=0;i<s->pre_count;++i){
         float w0=s->slots[s->order[i]].wet;
         begin=FROST_PROFILE_CLOCK();
