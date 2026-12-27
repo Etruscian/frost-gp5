@@ -73,5 +73,11 @@ class MediaOutputTests(unittest.TestCase):
         self.render(l=float('nan'))
         self.assertNotEqual(self.c.line_value(1),0)
         self.assertTrue(all(self.c.media_recorded(i)==0 and self.c.line_sample(i)==0 for i in range(64)))
+    def test_the_one_pass_output_equals_the_careful_one_bit_for_bit(self):
+        self.c.media_compare.argtypes=[ct.c_uint32,ct.c_uint,ct.POINTER(ct.c_uint)];self.c.media_compare.restype=ct.c_uint
+        seen=(ct.c_uint*6)()
+        for seed in range(1,9):
+            self.setUp();self.assertEqual(self.c.media_compare(seed*7919,5000,seen),0,('seed, block',seed))
+        self.assertTrue(all(n>200 for n in seen),list(seen))   # every case was really played
 
 if __name__=='__main__':unittest.main()
