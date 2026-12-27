@@ -52,7 +52,7 @@ static const char *const frost_labels_vb2[]={"LATCH","UNLATCH"};
 static const char *const frost_labels_freeze_foot[]={"BYPASS","LATCH","MOMENT"};
 static const char *const frost_labels_pickup[]={"SINGLE","HUMBKR","BASS"};
 static const char *const frost_labels_ns2[]={"REDUCE","MUTE"};
-static const char *const frost_labels_rotary[]={"SLOW","FAST"};
+static const char *const frost_labels_rotary[]={"SLOW","FAST","TURBO"};
 static const char *const frost_labels_shimmer_quality[]={"STD","HQ"};   /* SHIMMER, REVERSE */
 static const char *const frost_labels_tape_quality[]={"HQ","STD"};      /* TAPE: 0 = HQ, so presets saved before the switch keep their sound */
 static const char *const frost_labels_drop[]={"1/2 STEP","1 STEP","3/2 STEP","2 STEP","5/2 STEP","3 STEP"};
@@ -94,7 +94,7 @@ static const char *const frost_labels_instr[]={"GTR","BASS"};
     FROST_SWITCH(X,"PICKUP",2,0,frost_labels_pickup)
 #define FROST_LIB_GE9(X) FROST_BAND(X,"62.5"),FROST_BAND(X,"125"),FROST_BAND(X,"250"),FROST_BAND(X,"500"),FROST_BAND(X,"1K"),FROST_BAND(X,"2K"),FROST_BAND(X,"4K"),FROST_BAND(X,"8K"),FROST_BAND(X,"16K"),FROST_BAND(X,"LEVEL")
 /* 32l: effects/extras */
-#define FROST_LIB_ROTARY(X) FROST_SWITCH(X,"SPEED",1,0,frost_labels_rotary),FROST_KNOB(X,"DEPTH",70),FROST_KNOB(X,"BALANCE",50),FROST_KNOB(X,"LEVEL",50),FROST_INSTR(X)
+#define FROST_LIB_ROTARY(X) FROST_SWITCH(X,"SPEED",2,0,frost_labels_rotary),FROST_KNOB(X,"DEPTH",70),FROST_KNOB(X,"BALANCE",50),FROST_KNOB(X,"LEVEL",50),FROST_INSTR(X)
 #define FROST_LIB_RINGMOD(X) X("FREQ","HZ",20,2000,10,440,1,0u,0),FROST_KNOB(X,"MIX",50)
 #define FROST_LIB_CRUSHER(X) X("BITS","",2,16,1,8,1,0u,0),X("RATE","KHZ",10,441,1,110,10,0u,0),FROST_KNOB(X,"MIX",100)
 #define FROST_LIB_HARMTREM(X) FROST_RATE(X,"RATE",30,1200,500),FROST_KNOB(X,"DEPTH",60),FROST_KNOB(X,"LEVEL",50)

@@ -91,7 +91,7 @@ static float ref_vb2_sample(FrostModState *s,float x,const float *p)
 }
 static float ref_rotary_sample(FrostRotary *s,float x,const float *p)
 {
-    float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f;
+    float fast=p[0]>1.5f?1.4f:p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f;   /* + TURBO */
     float lo,hi,sh,sd,d,f,a,b,wh,wd;unsigned i,j,k;
     s->horn_rate+=(0.8f+6.0f*fast-s->horn_rate)*3.472875e-05f;
     s->drum_rate+=(0.67f+5.23f*fast-s->drum_rate)*8.360625e-06f;

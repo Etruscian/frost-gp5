@@ -125,7 +125,7 @@ including with TAIL ON.
 | WARBLE | Warble Vibrato | RATE, DEPTH, RISE, MODE, INSTR (GTR / BASS) | Boss VB-2 |
 | TREM | Classic Tremolo | RATE, WAVE, DEPTH | Boss TR-2 |
 | H-TREM | Harmonic Tremolo: lows and highs pulse in opposite phase | RATE, DEPTH, LEVEL | — |
-| ROTARY | Rotary Speaker: SLOW/FAST rotors glide between speeds; BALANCE mixes drum and horn | SPEED, DEPTH, BALANCE, LEVEL, INSTR (GTR / BASS) | — |
+| ROTARY | Rotary Speaker: SLOW/FAST/TURBO rotors glide between speeds; BALANCE mixes drum and horn | SPEED, DEPTH, BALANCE, LEVEL, INSTR (GTR / BASS) | — |
 | RING | Ring Modulator: FREQ is the carrier in Hz | FREQ, MIX | — |
 | ENVWAH | Envelope Auto Wah | SENS, MANUAL, DECAY, MODE, VOWEL 1, VOWEL 2, RATE, MIX, INSTR (GTR / BASS) | Boss AW-3 |
 | BASSWAH | Bass Envelope Filter: a resonant low-pass that opens with your attack, for funk and slap bass; SENS how far it opens, FREQ where it rests, RES the peak (it never self-oscillates), DECAY the envelope release, BLEND dry to filter | SENS, FREQ, RES, DECAY, BLEND | — |

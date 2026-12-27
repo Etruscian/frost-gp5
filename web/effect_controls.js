@@ -68,7 +68,7 @@ export const CONTROLS = {
   49: { PRESENCE: 'Upper treble from the power amp: bite and air.', MASTER: 'The power section: higher adds compression and power-amp crunch.' },
   50: { PRESENCE: 'Upper treble from the power amp: bite and air.', MASTER: 'The power section: higher adds compression and power-amp crunch.' },
   51: { PRESENCE: 'Upper treble from the power amp: bite and air.', MASTER: 'The power section: higher adds compression and power-amp crunch.' },
-  52: { SPEED: 'SLOW is the chorale, FAST the tremolo; the rotors glide between them.', DEPTH: 'How strong the rotary movement is.', BALANCE: 'Mixes the low drum and the high horn.' },
+  52: { SPEED: 'SLOW is the chorale, FAST the tremolo; TURBO, on newer firmware, spins faster still. The rotors glide between them.', DEPTH: 'How strong the rotary movement is.', BALANCE: 'Mixes the low drum and the high horn.' },
   53: { FREQ: 'The carrier frequency: low for a choppy tremolo, high for bell-like, out-of-tune tones.' },
   54: { BITS: 'Fewer bits make it harsher and noisier.', RATE: 'A lower sample rate adds aliasing and a robotic grit.' },
   55: { RATE: 'How fast it pulses.', DEPTH: 'How strong the effect is: lows and highs pulse in opposite phase.' },

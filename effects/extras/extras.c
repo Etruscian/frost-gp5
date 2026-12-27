@@ -8,7 +8,7 @@
 
 /* ROTARY: rotating-speaker style. An 800 Hz split sends the lows to a slow
  * "drum" (amplitude modulation) and the highs to a "horn" (amplitude
- * modulation plus a short Doppler delay). SPEED switches SLOW/FAST; both
+ * modulation plus a short Doppler delay). SPEED switches SLOW/FAST/TURBO; both
  * rotors glide to the new speed with inertia (horn ~0.6 s, drum ~2.5 s).
  * BALANCE 50 = equal drum and horn; LEVEL 50 = unity. INSTR BASS: the drum
  * leaves the lows below 120 Hz steady and swirls only the rest of its band. */
@@ -20,7 +20,8 @@ FROST_HOT FROST_NOINLINE FROST_OVL(rotary) void frost_rotary_block(void *state,c
 {
     FrostRotary *s=(FrostRotary *)state;unsigned m,pos=s->pos;
     const unsigned bass=frost_bass_on(p[4]);
-    const float fast=p[0]>0.5f?1.0f:0.0f,depth=p[1]*0.01f,bal=p[2]*0.01f,level=frost_level(p[3]),gs=bass?frost_onepole(120.0f):0.0f;
+    const float fast=p[0]>1.5f?1.4f:p[0]>0.5f?1.0f:0.0f,   /* TURBO: horn 9.2 Hz, drum 8.0 Hz */
+        depth=p[1]*0.01f,bal=p[2]*0.01f,level=frost_level(p[3]),gs=bass?frost_onepole(120.0f):0.0f;
     const float horn_to=0.8f+6.0f*fast,drum_to=0.67f+5.23f*fast,swing=5.44217687f*depth,horn_am=0.45f*depth,drum_am=0.30f*depth;
     float horn_rate=s->horn_rate,drum_rate=s->drum_rate,horn_phase=s->horn_phase,drum_phase=s->drum_phase,split=s->split,tone=s->tone,sub=s->sub;
     float wh=bal*2.0f,wd=(1.0f-bal)*2.0f;

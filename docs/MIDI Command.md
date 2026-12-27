@@ -629,7 +629,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | WARBLE | **0 RATE** (0.1–10 hz); **1 DEPTH** (0–100); **2 RISE** (150–5000 ms); **3 MODE** (LATCH / UNLATCH); **4 INSTR** (GTR / BASS) |
 | TREM | **0 RATE** (0.3–12 hz); **1 WAVE** (0–100); **2 DEPTH** (0–100) |
 | H-TREM | **0 RATE** (0.3–12 hz); **1 DEPTH** (0–100); **2 LEVEL** (0–100) |
-| ROTARY | **0 SPEED** (SLOW / FAST); **1 DEPTH** (0–100); **2 BALANCE** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
+| ROTARY | **0 SPEED** (SLOW / FAST / TURBO); **1 DEPTH** (0–100); **2 BALANCE** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
 | RING | **0 FREQ** (20–2000 hz); **1 MIX** (0–100) |
 | CHORUS | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 MIX** (0–100); **3 INSTR** (GTR / BASS) |
 | FLANGE | **0 RATE** (0.05–5 hz); **1 DEPTH** (0–100); **2 RESO** (-100–100) |

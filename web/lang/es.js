@@ -1315,7 +1315,7 @@ export default {
     "The power section level.": "El nivel de la etapa de potencia.",
     "Upper treble from the power amp: bite and air.": "Agudos altos de la etapa de potencia: mordida y aire.",
     "The power section: higher adds compression and power-amp crunch.": "La etapa de potencia: más alto suma compresión y crunch de potencia.",
-    "SLOW is the chorale, FAST the tremolo; the rotors glide between them.": "SLOW es el coral, FAST el trémolo; los rotores pasan de una velocidad a otra de a poco.",
+    "SLOW is the chorale, FAST the tremolo; TURBO, on newer firmware, spins faster still. The rotors glide between them.": "SLOW es el coral, FAST el trémolo; TURBO, en firmware más nuevo, gira aún más rápido. Los rotores pasan de una velocidad a otra de a poco.",
     "How strong the rotary movement is.": "Qué tan fuerte es el movimiento rotativo.",
     "Mixes the low drum and the high horn.": "Mezcla el tambor grave con la bocina aguda.",
     "The carrier frequency: low for a choppy tremolo, high for bell-like, out-of-tune tones.": "La frecuencia portadora: baja para un trémolo entrecortado, alta para tonos de campana desafinados.",

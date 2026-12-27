@@ -40,6 +40,14 @@ class ExtrasTests(unittest.TestCase):
         self.assertGreater(rms(fast)/rms(x[FS*2:]),.5);self.assertLess(rms(fast)/rms(x[FS*2:]),1.5)
         lo=self.render(ROTARY,sine(100,FS),{2:0.0})[FS//2:];hi=self.render(ROTARY,sine(100,FS),{2:100.0})[FS//2:]
         self.assertGreater(rms(lo),3*rms(hi))                  # BALANCE 0 keeps the drum (lows)
+    def test_rotary_turbo_is_the_fastest_and_slow_and_fast_keep_their_speed(self):
+        """Presets store SPEED as 0 or 1: those stay SLOW and FAST, and TURBO is appended as 2."""
+        x=sine(3000,FS*6,.2);rate=[]
+        for speed in (0.,1.,2.):
+            e=envelope(self.render(ROTARY,x,{0:speed,1:100.,2:100.})[FS*4:]);m=sum(e)/len(e);e=[v-m for v in e]
+            rate.append(max((f/20 for f in range(8,241)),key=lambda f:abs(sum(v*cmath.exp(-2j*math.pi*f*i*441/FS) for i,v in enumerate(e)))))
+        for got,want in zip(rate,(.8,6.8,9.2)):self.assertAlmostEqual(got,want,delta=.25)
+        self.assertEqual(self.c.ne_set(0,3.),0)
     def test_ring_modulator_moves_energy_to_sum_and_difference(self):
         y=self.render(RING,sine(1000,9600),{0:440.0,1:100.0})
         self.assertLess(tone(y,1000),.01);self.assertGreater(tone(y,560),.1);self.assertGreater(tone(y,1440),.1)
