@@ -129,14 +129,15 @@ def test_files(work, capture, cabinet):
     return paths
 
 
-def host_checks(work, source, stage, files):
-    """Both processors' real link code joined by a simulated wire, then the screens with the DSP's admission."""
+def host_check_commands(work, source, stage, files):
+    """The commands that test both processors' real link code joined by a simulated wire, and the screens with the DSP's admission."""
     tests = source / "tests/native_frost"
     cc = (os.environ.get("CC", "clang"), "-std=gnu11", "-O1", "-w", "-ffp-contract=off")
     checked = (*cc, "-g", "-fsanitize=address,undefined", "-fno-sanitize=alignment,shift,float-cast-overflow")
     include = ("-I", tests / "shim", "-I", tests, "-I", source, "-I", source / "firmware/controller",
                "-I", source / "firmware/native_link", "-I", source / "firmware/native_link/ctl",
                "-I", stage / "platform/nds32")
+    no_leak_check = ("env", "ASAN_OPTIONS=detect_leaks=0")
     link = []
     objects = []
     for name, prefix in (("dsp", "ds_"), ("controller", "ct_"), ("reference", "rf_"), ("main", None)):
@@ -145,7 +146,7 @@ def host_checks(work, source, stage, files):
         if prefix:
             link.append(("objcopy", "-w", "-G", prefix + "*", objects[-1]))      # each side has its own a2r.c
     link.append((*checked, *objects, "-lm", "-o", work / "link-host"))
-    link.append((work / "link-host", *files))
+    link.append((*no_leak_check, work / "link-host", *files))
 
     shim = work / "screens-shim"
     (shim / "tests").mkdir(parents=True)
@@ -157,15 +158,15 @@ def host_checks(work, source, stage, files):
     screens.mkdir()
     include = ("-I", shim, "-I", source / "tests/stubs", *include)
     checks = [((*checked, "-O2", *include, tests / f"{name}.c", "-lm", "-o", work / f"{name}-host"),
-               (work / f"{name}-host", *files, screens))
+               (*no_leak_check, work / f"{name}-host", *files, screens))
               for name in ("storage", "factory", "foot", "midi", "web", "keys")]
     draw = ((*cc, *include, tests / "screens.c", "-lm", "-o", work / "screens-host"),
-            (work / "screens-host", *files, screens))
+            (*no_leak_check, work / "screens-host", *files, screens))
     return [*checks, link, draw]
 
 
-def kernel_check(work, source, andes):
-    """The controller's NAM kernel is partly assembler, which no host test runs: compare it in the chip's simulator."""
+def kernel_check_commands(work, source, andes):
+    """The commands that compare the controller's NAM kernel in the chip's simulator: it is partly assembler, which no host test runs."""
     program = work / "kernel-test.elf"
     return ((andes / "nds32le-elf-gcc", "-std=gnu99", "-mcpu=d1088-spu", "-mext-dsp", "-mext-zol", "-mcmodel=medium", "-O2",
              "-fsingle-precision-constant", "-I", source / "firmware/native_link/ctl", "-I", source / "firmware/controller",
@@ -173,12 +174,11 @@ def kernel_check(work, source, andes):
             (andes / "nds32le-elf-run", program))
 
 
-def run_check(commands, work):
+def run_commands_in_order(commands, work):
     """Runs one check's commands in order and returns their output, so that checks side by side do not mix their lines."""
-    env = dict(os.environ, ASAN_OPTIONS="detect_leaks=0")
     output = ""
     for command in commands:
-        result = subprocess.run(command, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        result = subprocess.run(command, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, errors="replace")
         output += result.stdout
         if result.returncode:
@@ -187,7 +187,7 @@ def run_check(commands, work):
     return output
 
 
-def checks_at_once():
+def parallel_check_limit():
     """One check per processor core, fewer when the free memory does not hold that many compilers."""
     free = re.search(r"^MemAvailable:\s+(\d+) kB", Path("/proc/meminfo").read_text(), re.M)
     return max(1, min(len(os.sched_getaffinity(0)), int(free[1]) // 1024 // CHECK_MEMORY_MB))
@@ -227,9 +227,9 @@ def main():
     hot_bt = ("frost_bts_pull", "bts_feed") if options.bluetooth_audio else ()
     adapt_controller(stage, platform, HOT + hot_bt)
     andes = tools / "andes/v3s/nds32le-elf-mculib-v3s/bin"
-    checks = [*host_checks(work, source, stage, test_files(work, test, cabinet)), kernel_check(work, source, andes)]
-    with ThreadPoolExecutor(checks_at_once()) as pool:
-        results = [pool.submit(run_check, commands, work) for commands in checks]
+    checks = [*host_check_commands(work, source, stage, test_files(work, test, cabinet)), kernel_check_commands(work, source, andes)]
+    with ThreadPoolExecutor(parallel_check_limit()) as pool:
+        results = [pool.submit(run_commands_in_order, commands, work) for commands in checks]
         try:
             run("bash", source / "tools/build_gp5.sh", stage, tools, cwd=stage, env=env)
             for result in results:
