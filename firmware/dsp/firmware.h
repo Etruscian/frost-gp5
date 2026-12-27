@@ -727,8 +727,9 @@ FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_pr
     target=frost_in_gain_target*(FROST_TUNER_ACTIVE?1.0f:target);
     /* Glide toward the target, ramped across the block (an expression volume sweep must not step). */
     if(g!=target){float d=target-g,g1=d<1e-4f && d>-1e-4f?target:g+0.25f*d;dg=(g1-g)*(1.0f/(float)GP5_BLOCK);frost_in_gain=g1;}
+    frost_input_measure(&frost_input_meter,in,GP5_BLOCK);
     for(i=0;i<GP5_BLOCK;++i){
-        float input=frost_input_sample(&frost_input_meter,in[i]);
+        float input=frost_input_float(in[i]);
 #ifdef FROST_AUDIO_ADC
         g+=dg;dry[i]=input*g;++sample_number;
 #else
@@ -777,7 +778,7 @@ FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_pr
         if(frost_side_used)FROST_FAR(frost_output_side)();
 #if defined(__arm__) && defined(GP5_FIRMWARE)
         /* Keeps fw_process at its 0x538 bytes (later LARGE code must not move); jumped over. */
-        __asm__ volatile("b 1f\n\t.rept 43\n\tnop\n\t.endr\n1:");   /* 87 before the expression volume ramp call (+88 B) */
+        __asm__ volatile("b 1f\n\t.rept 31\n\tnop\n\t.endr\n1:");   /* 87 before the expression volume ramp call (+88 B), 43 before the block input meter (+24 B) */
 #endif
     }
 #ifdef FROST_IR_LINK

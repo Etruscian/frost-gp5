@@ -1,4 +1,5 @@
 import ctypes as ct
+import itertools
 import os
 from pathlib import Path
 import random
@@ -21,6 +22,7 @@ class InputTests(unittest.TestCase):
             c.input_audio.argtypes=[ct.POINTER(ct.c_int32),ct.c_uint]
             c.input_inplace.argtypes=[ct.POINTER(ct.c_uint8),ct.c_uint]
             c.input_counts.argtypes=[ct.c_uint32]
+            c.input_matches_reference.argtypes=[ct.POINTER(ct.c_uint32),ct.POINTER(ct.c_int32),ct.c_uint]
             c.protocol_send.argtypes=[ct.c_uint32,ct.POINTER(ct.c_uint8),ct.c_uint]
             cls.libs.append(c)
     def setUp(self):
@@ -63,6 +65,26 @@ class InputTests(unittest.TestCase):
         r=self.read(c);self.assertEqual((r['frames'],r['raw_rail_frames'],r['nonzero_frames']),(0xffffffff,)*3)
         c.protocol_init();r=self.read(c)
         self.assertEqual((r['frames'],r['minimum'],r['maximum'],r['absolute_peak']),(0,0,0,0))
+    def test_block_meter_leaves_exactly_what_the_per_sample_meter_did(self):
+        c=self.libs[1];rng=random.Random(4711);top=0xffffffff
+        edges=[-2147483648,-2147483647,-1073741824,-1,0,1,1073741824,2147483646,2147483647]
+        fresh=(0,0,0,0,2147483647,-2147483648)
+        def check(start,q):
+            words=(ct.c_uint32*6)(*(v&top for v in start));block=(ct.c_int32*max(len(q),1))(*q)
+            self.assertEqual(c.input_matches_reference(words,block,len(q)),1,(start,q))
+        def running():
+            near=lambda:rng.choice((rng.randint(0,top),top-rng.randint(0,70)))   # counters close to their stop too
+            return near(),rng.choice((0,rng.randint(0,1<<31))),near(),near(),rng.choice(edges),rng.choice(edges)
+        for n in range(4):
+            for q in itertools.product(edges,repeat=n):check(fresh,q);check(running(),q)
+        for steady in edges:
+            for other in edges:
+                for at in (0,1,31,62,63):
+                    q=[steady]*64;q[at]=other;check(fresh,q);check(running(),q)
+        for _ in range(5000):
+            peak=1<<rng.randint(0,31);n=rng.choice((64,64,64,rng.randint(0,64)))
+            q=[rng.choice(edges) if rng.random()<.05 else rng.randint(-peak,peak-1) for _ in range(n)]
+            check(fresh,q);check(running(),q)
     def test_reads_are_pure_and_malformed_unaligned_inplace_frames_are_bounded(self):
         c=self.libs[1];c.input_sample(-123)
         before=(c.protocol_revision(),c.protocol_commands(),c.protocol_rejected());p=input_meter.request(91)
