@@ -3,7 +3,8 @@
 #include <string.h>
 static unsigned fp_slow=1,fp_left,fp_at,fp_n,fp_program,fp_pieces,fp_cut,fp_dead,fp_seed=1,fp_erases;
 static unsigned fp_silent,fp_silent_most;   /* pieces since the LED code last heard from the main loop, and the most of them */
-void led_set_effect(uint32_t on){(void)on;fp_silent=0;}
+static void (*fp_watch)(void);               /* called there too, to look at the screen meanwhile */
+void led_set_effect(uint32_t on){(void)on;fp_silent=0;if(fp_watch)fp_watch();}
 static uint8_t fp_new[256],fp_old[4096];
 static unsigned fp_random(void){fp_seed=fp_seed*1103515245u+12345u;return fp_seed>>16;}
 static void fp_end(int cut)
