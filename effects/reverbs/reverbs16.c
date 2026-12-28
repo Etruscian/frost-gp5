@@ -34,9 +34,9 @@ const Rv6Mode16 rv6_modes16[FROST_RV6_MODES]={
  * cost; the tail loses the octave above ~10 kHz. */
 /* Against ringing (2026-12-28): the lines are longer and further apart than half of the full-rate ones (more
  * resonances, none far above the rest), and lines 0 and 2 move (r16_rv6_moving), so none stays on one note. */
-typedef struct { unsigned short fdn[4],ap[4]; float tone,rt,level; } Rv6Half16;   /* tone: TONE cutoff factor, rt: decay-time factor (ROOM: a moving line is up to 8% shorter than its length); level: wet level at MIX 1, times 0.014 as before. tone and level keep the treble decay and the loudness of the lines used until then */
+typedef struct { unsigned short fdn[4],ap[4]; float tone,rt,level; } Rv6Half16;   /* tone: TONE cutoff factor, rt: decay-time factor; level: wet level at MIX 1, times 0.014 as before. tone and level keep the treble decay and the loudness of the lines used until then */
 const Rv6Half16 rv6_half16[FROST_RV6_MODES]={
-    {{181,293,431,587},{61,83,0,0},0.78f,1.02f,1.12f*0.014f},
+    {{167,419,661,821},{67,89,113,0},0.60f,1.0f,1.25f*0.014f},
     {{587,787,971,1151},{113,163,0,0},0.83f,1.0f,1.13f*0.014f},
     {{431,661,911,1187},{47,67,89,113},0.77f,1.0f,1.22f*0.014f},
     {{587,787,971,1151},{113,163,0,0},0.83f,1.0f,1.05f*0.014f}};
