@@ -94,7 +94,7 @@ including with TAIL ON.
 | Label | Sound / function | Controls | Inspired by |
 |---|---|---|---|
 | REVERB | Mono Reverb | DECAY, TONE, MIX, QUALITY (STD: lighter DSP, slightly darker tail / HQ: full rate) | — |
-| SPACE | Space Reverb 4 Modes | MIX, TONE, TIME, MODE, TAIL | Boss RV-6 |
+| SPACE | Space Reverb 4 Modes; stereo spread in STEREO output mode | MIX, TONE, TIME, MODE, TAIL, PREDELAY (0–60 ms) | Boss RV-6 |
 | SPRING | Tube Spring Reverb | DWELL, MIX, TONE, TAIL | Fender 6G15 reverb unit |
 | SHIMMER | Shimmer Cloud Reverb: a dense reverb whose tail climbs an octave each time round and blooms into a high pad (SHIMMER sets how much octave, 0 = a plain reverb); CLOUD ON turns the octave off for a soft, slowly drifting wash (SHIMMER then sets how far it drifts); uses the delay memory, so it cannot share a chain with DELAY or another reverb on it; DIGI, TAPE, BBD or PING can follow it with TIME up to about 305 ms (QUALITY HQ: 165 ms); about 1.5 TAPEs of DSP (QUALITY HQ: a steadier, cleaner octave, about the same DSP; CLOUD: no more DSP than the octave, not measured on the pedal yet) | DECAY, SHIMMER, MIX, TONE, SIZE, TAIL, QUALITY (STD / HQ), CLOUD (OFF / ON) | — |
 | FREEZE | Freeze Pad: HOLD ON freezes 186 ms of the guitar and plays it as a smooth, sustained pad (random grains, a diffused and gently moving cloud, TONE low-pass, wider in stereo) while you keep playing over it at full level; RISE and FALL fade the pad in and out; STACK layers each new freeze on the one still sounding; uses the delay memory, so it cannot share a chain with DELAY or SHIMMER; DIGI, TAPE, BBD or PING can share it with TIME up to about 200 ms | HOLD (OFF / ON), RISE, FALL, TONE, LEVEL, FOOT (BYPASS / LATCH / MOMENT), STACK (OFF / ON) | — |

@@ -30,6 +30,9 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
  * that reserve: 13,500 and 22,300. */
 #define FROST_LOAD_NAM_SHAPED 22300u
 typedef char FrostLoadCostTable[(sizeof frost_load_cost/sizeof frost_load_cost[0]==FROST_EFFECTS)?1:-1];
+/* Measured before SPACE had PREDELAY and STEREO. Pedal 2026-12-28 (image d5b54e03), NOT counted here: 1,100 more in MONO,
+ * 950 for PREDELAY, 10,800 for STEREO (21,000 with the output's stereo work, which every stereo effect needs: PING 16,600).
+ * Counted, NAM and eight effects would no longer fit. */
 static const uint32_t frost_load_rv6_mode[4] FROST_XDATA={24500,26300,28200,38800};
 static const uint32_t frost_load_shimmer_quality[2] FROST_XDATA={33700,33900};
 static const uint32_t frost_load_reverb_quality[2] FROST_XDATA={37700,55900};

@@ -300,6 +300,17 @@ empty.
 TAIL is saved with the preset. The generic DELAY and REVERB behave as TAIL OFF.
 On a preset change, tails are cut and the output fades through a silent gap.
 
+### SPACE: pre-delay and stereo
+
+**PREDELAY** (0 to 60 ms, 0 by default) sets the gap between your note and the
+start of the reverb. Around 20 to 40 ms keeps the notes clear and makes the
+room sound bigger. Presets saved before it existed load with 0 and sound the
+same in MONO.
+
+With OUTPUT MODE on **STEREO** SPACE spreads left and right, at some more DSP.
+In MONO it sounds as before. A PING before it keeps its bounce. An amp, drive,
+cab, pitch or dynamics block after SPACE makes it mono, as with PING.
+
 ### A delay beside a reverb that uses the delay memory
 
 SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT, PAD and PITCHDLY use the
