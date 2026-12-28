@@ -1375,8 +1375,10 @@ and exits.
 To do a full factory reset, back up the GP-5 in
 [Frost Studio](Website%20Guide.md#back-up-everything) first. Then go to
 **GLOBAL SETTINGS → SYSTEM → FACTORY**. Select **YES** at **ERASE EVERYTHING?**,
-then **ERASE ALL** at **ERASE AMPS AND IRS TOO?**. The factory presets return
-after the reset. Use **SYSTEM → RESET** to restore only global settings.
+then **ERASE ALL** at **ERASE AMPS AND IRS TOO?**. This also erases your
+stored NAM files. Keep the power on until the menu returns: with many NAM files
+this takes longer. The factory presets return after the reset. Use
+**SYSTEM → RESET** to restore only global settings.
 
 Global EQ follows the complete effect chain, consumes no effect slot and stays
 the same when switching presets. It also remains active during MIDI global
