@@ -311,6 +311,16 @@ With OUTPUT MODE on **STEREO** SPACE spreads left and right, at some more DSP.
 In MONO it sounds as before. A PING before it keeps its bounce. An amp, drive,
 cab, pitch or dynamics block after SPACE makes it mono, as with PING.
 
+### SPRING: level, drive and decay
+
+**MIX** is the level of the springs: 20 (the default) is a light splash, 50 a wet
+surf sound, and at 100 the springs are about as loud as the guitar.
+**DWELL** drives the springs harder: more drip and grit, only a little louder.
+**DECAY** sets how long they ring: 0 for a short splash, 100 for a long tail.
+
+Presets with SPRING saved before DECAY existed keep their decay (50), but their
+springs are quieter now: turn MIX up to about three times its old value.
+
 ### A delay beside a reverb that uses the delay memory
 
 SHIMMER, FREEZE, REVERSE, LOFI, VERBITY2, DUCKVERB, CLEARCOAT, PAD and PITCHDLY use the

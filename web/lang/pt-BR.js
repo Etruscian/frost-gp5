@@ -1255,6 +1255,7 @@ export default {
     "The gap between your note and the start of the reverb: 20 to 40 ms keeps the notes clear.": "O intervalo entre a sua nota e o começo do reverb: de 20 a 40 ms mantém as notas claras.",
     "ROOM and HALL are spaces, PLATE a bright studio plate, MOD a lush, moving reverb (the costliest on DSP).": "ROOM e HALL são espaços, PLATE uma placa de estúdio brilhante, MOD um reverb amplo e em movimento (o que mais usa DSP).",
     "How hard the guitar drives the spring tank: more drip and splash, not a longer tail.": "O quanto a guitarra excita o tanque de molas: mais gotejado e respingo, não uma cauda mais longa.",
+    "How long the springs ring: low for a short splash, high for a long surf tail.": "Quanto tempo as molas soam: baixo para um respingo curto, alto para uma longa cauda surf.",
     "How fast the phaser sweeps.": "A rapidez com que o phaser varre.",
     "SCRIPT is the smoother early voice; BLOCK has regeneration, a deeper and more pronounced swirl.": "SCRIPT é a voz antiga, mais suave; BLOCK tem realimentação, um giro mais profundo e marcado.",
     "How fast the chorus moves.": "A rapidez com que o chorus se move.",

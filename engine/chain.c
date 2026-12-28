@@ -441,15 +441,15 @@ FROST_XCODE void frost_side_follow(const FrostInstance *s,float w0,unsigned coun
 {
     const FrostEffect *d=frost_effect_find(s->type);unsigned n;float w1=s->wet,step;
     if(!d)return;
-    /* TAIL ON (TAPE and VERBITY2 carry QUALITY after TAIL, SPACE PREDELAY, so read TAIL by index) */
-    n=s->type==FROST_TAPE?6u:s->type==FROST_VERBITY2 || s->type==FROST_RV6?4u:d->parameter_count-1u;
+    /* TAIL ON (TAPE and VERBITY2 carry QUALITY after TAIL, SPACE PREDELAY, SPRING DECAY, so read TAIL by index) */
+    n=s->type==FROST_TAPE?6u:s->type==FROST_VERBITY2 || s->type==FROST_RV6?4u:s->type==FROST_SPRING?3u:d->parameter_count-1u;
     if(d->parameter_count && s->target[n]>=0.5f)return;
     if(count>FROST_SIDE_BLOCK)count=FROST_SIDE_BLOCK;
     step=count?(w1-w0)/(float)count:0.0f;
     for(n=0;n<count;++n){w0+=step;frost_side[n]*=w0;}
 #if defined(__arm__) && defined(GP5_FIRMWARE)
     /* Keeps this function at its 0xac bytes: the audio code after it must not move. */
-    __asm__ volatile("nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop");   /* spelled out: GCC counts .rept as one instruction */
+    __asm__ volatile("nop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop\n\tnop");   /* spelled out: GCC counts .rept as one instruction */
 #endif
 }
 unsigned frost_chain_commit_alone;

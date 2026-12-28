@@ -208,6 +208,28 @@ class Reverb16Tests(unittest.TestCase):
                         if ea<1e-9:continue
                         self.assertLess(abs(10*math.log10(eb/ea)),2.5,(s/48000))
                     if tone==50:self.assertLess(above(b[24000:24000+4096],12000),above(a[24000:24000+4096],12000)+(10 if mode==2 else 3))
+    def test_spring_levels_and_decay(self):
+        """2026-12-28: MIX is a level like SPACE's (until then MIX 20 was 14 dB louder and everything above 25 drowned the
+        guitar), DWELL changes the drive with little loudness, DECAY the tail (50: as before the knob)."""
+        import random
+        r=random.Random(3);n=48000*4;x=[0.]*n;l1=l2=0.
+        for i in range(24000):v=r.uniform(-1,1);l1+=.35*(v-l1);l2+=.35*(l1-l2);x[i]=.3*l2
+        power=lambda v:10*math.log10(sum(e*e for e in v)+1e-30);dry=power(x)
+        wet=lambda dwell,mix,decay=0:[v-d for v,d in zip(self.render(1,2,decay,x,(dwell,mix,60)),x)]
+        level=power(wet(40,20))-dry;self.assertGreater(level,-18.);self.assertLess(level,-9.)
+        self.assertLess(power(wet(40,100))-dry,4.)
+        by=[power(wet(d,20)) for d in (0,40,70,100)];self.assertLess(max(by)-min(by),5.)
+        def rt(y):   # from -5 to -25 dB of the energy left
+            e=0.;s=[]
+            for v in reversed(y[24000:]):e+=v*v;s.append(e)
+            s.reverse();a=next(i for i,v in enumerate(s) if v<s[0]*10**-.5);b=next(i for i,v in enumerate(s) if v<s[0]*10**-2.5)
+            return 3*(b-a)/48000
+        t=[rt(wet(40,100,d)) for d in (1,50,100)]
+        self.assertLess(t[0],.8);self.assertGreater(t[1],1.);self.assertLess(t[1],1.9);self.assertGreater(t[2],1.6*t[1])
+        self.assertEqual(wet(40,50,0),wet(40,50,50))
+        loud=[.9*(1. if i//109&1 else -1.) for i in range(96000)]+[0.]*96000   # everything at 100: bounded, and it dies away
+        y=self.render(1,2,100,loud,(100,100,100));self.assertLess(max(abs(a-b) for a,b in zip(y,loud)),4.)
+        self.assertLess(max(map(abs,y[-4800:])),.05)
     def test_half_rate_spring_keeps_the_drip_the_decay_and_the_knobs(self):
         """2026-12-12: the SPRING tank at 22,050 Hz against the full-rate float tank: the same tail level for
         2.5 s at every DWELL and TONE, and the same chirp as the original 44.1 kHz tank: in the first echo of
@@ -215,12 +237,12 @@ class Reverb16Tests(unittest.TestCase):
         import cmath,random
         r=random.Random(5);n=48000*3;x=[0.]*n;l1=l2=0.
         for i in range(24000):v=r.uniform(-1,1);l1+=.35*(v-l1);l2+=.35*(l1-l2);x[i]=.3*l2
-        for p in ((20,100,50),(60,100,0),(60,100,100),(100,100,50)):
-            a=[v-d for v,d in zip(self.render(0,2,0,x,p),x)];b=[v-d for v,d in zip(self.render(1,2,0,x,p),x)]
+        for decay,p in ((0,(20,100,50)),(0,(60,100,0)),(0,(60,100,100)),(0,(100,100,50)),(10,(60,100,50)),(90,(60,100,50))):
+            a=[v-d for v,d in zip(self.render(0,2,decay,x,p),x)];b=[v-d for v,d in zip(self.render(1,2,decay,x,p),x)]
             for s in range(12000,n-12000,12000):
                 ea=sum(v*v for v in a[s:s+12000]);eb=sum(v*v for v in b[s:s+12000])
                 if ea<1e-9:continue
-                with self.subTest(p=p,t=s/48000):self.assertLess(abs(10*math.log10(eb/ea)),2.)
+                with self.subTest(p=p,decay=decay,t=s/48000):self.assertLess(abs(10*math.log10(eb/ea)),2.)
         click=[0.]*8000;click[100]=.2
         def arrival(y,hz):   # energy centroid of the band in the first echo, samples
             z=0j;w=cmath.exp(2j*math.pi*hz/48000);e=t=0.

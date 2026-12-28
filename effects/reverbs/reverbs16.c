@@ -375,7 +375,7 @@ FROST_HOT FROST_LARGE_ONLY FROST_NOFMA FROST_CORE float frost_16_rv6_sample(Fros
  * of 12 stretched first-order allpass sections A(z^5), the parametric
  * dispersion approach of Valimaki, Parker and Abel (JAES 2010) used to make
  * the chirped echoes ("drip") of real springs, plus a ~4.5 kHz loss filter,
- * 100 Hz high-pass and a fixed ~1.8 s nominal tank decay (legacy boot copy: ~2.7 s). Recovery: 150 Hz HP; TONE
+ * 100 Hz high-pass and the tank decay DECAY sets (50: ~1.8 s nominal). Recovery: 150 Hz HP; TONE
  * is the passive high cut after recovery (2..10 kHz, higher = brighter); MIX
  * (the 6G15 MIXER) adds the wet spring to the unity dry signal. */
 /* 2026-12-12: the tank runs at 24,000 Hz; the dry signal and the mix stay at 48,000 Hz (input low-passed
@@ -389,9 +389,9 @@ FROST_HOT FROST_LARGE_ONLY FROST_NOFMA FROST_CORE float frost_16_rv6_sample(Fros
 unsigned frost_16_spring_samples(void){return 2u*SPRING_RING;}
 void frost_16_spring_reset(FrostReverbModel16 *s){if(s->ws){r16_model_clear(&s->ws->model);s->ws->model.mode=255u;for(unsigned i=0;i<12;++i)s->ws->error[i]=0.0f;}}
 /* n half-rate samples of the tank: u in, wet out. */
-R16_FINLINE void spring_tank(FrostReverb16 *w,const float *u,float *wet,unsigned n,float drive,float den,float tone)
+R16_FINLINE void spring_tank(FrostReverb16 *w,const float *u,float *wet,unsigned n,float drive,float den)
 {
-    FrostReverbModelState *m=&w->model;const SpringLp loss=spring_lp(frost_onepole(4500.0f),0.07f),cut=spring_lp(tone,SPRING_TREBLE);
+    FrostReverbModelState *m=&w->model;const SpringLp loss=spring_lp(frost_onepole(4500.0f),0.07f),cut=spring_lp(m->z[9]/(1.0f+m->z[9]),SPRING_TREBLE);const float ga=m->z[12],gb=m->z[13];
     const unsigned pos=m->position[0],valid=m->valid[0];unsigned k,j;float r[2][SPRING_HALF];
     for(j=0;j<2u;++j){
         float *b=r[j],z=m->z[1u+j],h=m->z[3u+j];
@@ -405,36 +405,55 @@ R16_FINLINE void spring_tank(FrostReverb16 *w,const float *u,float *wet,unsigned
             const float x=u[k],ca=r[0][k],cb=r[1][k];const unsigned i=(pos+k)&(SPRING_RING-1u);
             float in=drive*(x+SPRING_BRIGHT*frost_hp(&z0,x,FROST_DR_POLE(frost_onepole(1000.0f)))),q;
             if(in>3.0f)in=1.0f;else if(in< -3.0f)in=-1.0f;else{q=in*in;in=in*(27.0f+q)/(27.0f+9.0f*q);}   /* frost_soft_clip */
-            in=1.037f*0.5f*in*den;   /* 1.037 and 1.00718 (loop): passband loss of the mapped high-passes */
+            in=1.037f*0.5f*in*den;   /* 1.037 and 1.00718 (loop, r16_spring_knobs): passband loss of the mapped high-passes */
             in=frost_hp(&z7,in,FROST_DR_POLE(frost_onepole(180.0f)));in=frost_hp(&z10,in,FROST_DR_POLE(frost_onepole(180.0f)));
-            w->samples[i]=frost_rv16f_put(r16_rv6_rail(in+1.00718f*0.8905f*ca),&w->error[0]);
-            w->samples[SPRING_RING+i]=frost_rv16f_put(r16_rv6_rail(in+1.00718f*0.8725f*cb),&w->error[1]);
+            w->samples[i]=frost_rv16f_put(r16_rv6_rail(in+ga*ca),&w->error[0]);
+            w->samples[SPRING_RING+i]=frost_rv16f_put(r16_rv6_rail(in+gb*cb),&w->error[1]);
             wet[k]=spring_lp_run(&z6,frost_hp(&z5,ca+cb,FROST_DR_POLE(frost_onepole(150.0f))),&cut);
         }
         m->z[0]=z0;m->z[5]=z5;m->z[6]=z6;m->z[7]=z7;m->z[10]=z10;
     }
     m->position[0]=(pos+n)&(SPRING_RING-1u);m->valid[0]=valid+n<SPRING_RING?valid+n:SPRING_RING;
 }
+/* TONE or DECAY moved (z[8] and z[11]: the knobs). z[9]: 2 pi 2000 2^(0.0232 TONE) / 48000, the cutoff that
+ * spring_tank makes its coefficient of. z[12], z[13]: the two loop gains; DECAY 50 has the fixed gains of before,
+ * 0.8905 and 0.8725, 0 decays about 2.8 times as fast, 100 that much slower. From flash: only while a
+ * knob moves. */
+void r16_spring_knobs(float *z,float tone,float decay);
+FROST_XCODE_AFTER_RODATA RV6_SETUP FROST_NOINLINE void r16_spring_knobs(float *z,float tone,float decay)
+{
+    float u;z[8]=tone;z[11]=decay;
+    z[9]=frost_exp2(0.0232f*tone-1.9334664f);
+    u=frost_exp2(-0.16731252f*frost_exp2(1.5f-0.03f*decay));z[12]=1.00718f*u;
+    u=1.0f-u;z[13]=1.00718f+1.00718f*u*(0.1035f*u-1.17608f);   /* the longer spring: the first gain^1.17608, the same decay */
+}
 /* Settled block; the per-sample entry is a one-sample block. Resampler state as r16_rv6_half's:
  * z[24] phase, z[25..26] the two previous inputs, z[27..29] the last three wet samples. */
 FROST_HOT FROST_LARGE_ONLY FROST_NOFMA FROST_NOINLINE void frost_16_spring_block(FrostReverbModel16 *s,const float *x,float *out,unsigned count,const float *p)
 {
     FrostReverb16 *w=s->ws;FrostReverbModelState *m=&w->model;unsigned base,n,i,k;
-    const float d=p[0]*0.01f,drive=0.4f+6.0f*d*d,den=1.0f/(0.4f+0.6f*d),lvl=1.4f*p[1]*0.01f;
+    const float d=p[0]*0.01f,drive=0.4f+6.0f*d*d,den=1.0f/(0.4f+3.6f*d*d),lvl=0.625f*p[1]*0.01f;   /* DWELL: 4 dB louder in all, mostly more drive; MIX 100: about as loud as the dry signal */
     float u[SPRING_HALF],wet[SPRING_HALF];
-    if(!count)return;
+    if(!count){   /* never in a chain */
+#if defined(__arm__) && defined(GP5_FIRMWARE)
+        /* 32 bytes, what DECAY's set-up freed when it went to flash with TONE's: later LARGE code must not move. */
+        #define SPRING_NOPS4 "nop\n\tnop\n\tnop\n\tnop\n\t"   /* spelled out: GCC counts .rept as one instruction */
+        __asm__ volatile(SPRING_NOPS4 SPRING_NOPS4 SPRING_NOPS4 SPRING_NOPS4);
+#endif
+        return;
+    }
     if(m->mode!=254u){
         r16_model_clear(m);m->mode=254u;
         for(i=0;i<60u;++i){w->spring_allpass[i]=0.0f;R16_RV6_KEEP_LOOP();}
         m->z[8]=-1.0f;
     }
-    if(p[2]!=m->z[8]){m->z[8]=p[2];m->z[9]=frost_onepole(2000.0f*frost_exp2(2.32f*p[2]*0.01f));}
+    if(p[2]!=m->z[8] || p[4]!=m->z[11])FROST_FAR(r16_spring_knobs)(m->z,p[2],p[4]);
     for(base=0;base<count;base+=n){
         const float *xs=x+base;float *os=out+base,x1=m->z[25],x2=m->z[26],h1=m->z[27],h2=m->z[28],h3=m->z[29];
         const unsigned ph=m->z[24]!=0.0f;unsigned odd=ph;
         n=count-base;if(n>64u-ph)n=64u-ph;
         for(i=k=0;i<n;++i){const float v=xs[i];if(odd)u[k++]=0.25f*x2+0.5f*x1+0.25f*v;x2=x1;x1=v;odd^=1u;}
-        if(k)spring_tank(w,u,wet,k,drive,den,m->z[9]);
+        if(k)spring_tank(w,u,wet,k,drive,den);
         for(i=k=0,odd=ph;i<n;++i){
             float y=h2;
             if(odd){const float h0=wet[k++];y=0.0625f*(9.0f*(h2+h1)-(h3+h0));h3=h2;h2=h1;h1=h0;}
