@@ -236,6 +236,7 @@ FROST_HOT FROST_CORE float frost_rv6_sample(FrostReverbModel *s,float x,const fl
 #endif
 #ifndef FROST_REVERB_FLOAT_REMOVED
 /* ---------------- 6G15-style spring ---------------------------------------
+ * (The tank of before 2026-12-28, without the ways back of reverbs16.c: the tests compare level and decay with it.)
  * DWELL drives a saturating, bright (pre-emphasized) tube driver into a
  * two-spring tank. Each spring is a ~35/41 ms delay loop containing a cascade
  * of 12 stretched first-order allpass sections A(z^5), the parametric

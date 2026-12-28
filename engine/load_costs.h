@@ -6,12 +6,13 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
       * GAIN +24 dB and GAIN -24 dB fed with the input's hiss, its cost the block mean over the same chain without it, at
       * the dearest value of each switch tried on its own (types with a table below: at their default). Kept from before:
       * IR and NAM (3 and 33: alone in an otherwise empty chain), SPLIT (84: nothing fed its second path here), 38 and 57
-      * (never reach the DSP: old presets load them as HLPF and GAIN).
+      * (never reach the DSP: old presets load them as HLPF and GAIN). SPRING (20): measured again on 2026-12-28 with
+      * its ways back (image 44b6239a, 36,180), plus 2 %.
       * The same chain settles at one of two totals about 6,200 apart, depending on what was loaded before; the budget
       * leaves room for that. */
      2900, 6300, 4900, 9100, 11700, 21900, 17200, 20200,
      37700, 26100, 31100, 34200, 28200, 39900, 39000, 31800,
-     34100, 15600, 17000, 26300, 33700, 11900, 25800, 19300,
+     34100, 15600, 17000, 26300, 36900, 11900, 25800, 19300,
      17100, 18300, 24800, 6800, 72700, 9500, 18500, 25300,
      7400, 13500, 39700, 26300, 21300, 12700, 7200, 20500,
      7300, 23100, 23500, 32300, 26600, 30900, 32200, 30900,

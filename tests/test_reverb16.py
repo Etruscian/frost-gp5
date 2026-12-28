@@ -63,19 +63,20 @@ class Reverb16Tests(unittest.TestCase):
                     a=[v-u for v,u in zip(a,late)];b=[v-u for v,u in zip(b,x)]
                     self.assertGreater(power(a),1e-2);self.assertLess(power(b[:d]),1e-9*power(a))
                     self.assertLess(power([v-u for v,u in zip(b,a)]),1e-5*power(a))
-    def test_space_tail_does_not_ring_on_single_notes(self):
+    def test_space_and_spring_tails_do_not_ring_on_single_notes(self):
         """After a click, no frequency may hold on far above its neighbours from 0.3 s on: with fixed, short lines
         (until 2026-12-28) the strongest of each third-octave stood 27 to 53 dB over its median (noise: about 8).
-        ROOM, whose lines are the shortest, rings a little more; at TIME 100 its tail fills the window."""
+        ROOM, whose lines are the shortest, rings a little more; at TIME 100 its tail fills the window.
+        SPRING (DECAY 100): until 2026-12-28 two fixed loops, 41 dB."""
         import cmath
         def fft(a):
             if len(a)==1:return a
             e=fft(a[0::2]);o=fft(a[1::2]);h=len(a)//2;t=[cmath.exp(-2j*math.pi*k/len(a))*o[k] for k in range(h)]
             return [e[k]+t[k] for k in range(h)]+[e[k]-t[k] for k in range(h)]
         N=32768;x=[0.]*(N*3);x[0]=.5
-        for mode,time,limit in ((0,100,26.),(1,60,23.),(2,60,23.),(3,60,23.)):
-            with self.subTest(mode=mode):
-                y=[u-v for u,v in zip(self.render(1,1,mode,x,(100,50,time)),x)][14400:14400+2*N:2]
+        for kind,mode,p,limit in ((1,0,(100,50,100),26.),(1,1,(100,50,60),23.),(1,2,(100,50,60),23.),(1,3,(100,50,60),23.),(2,100,(40,100,60),16.)):
+            with self.subTest(kind=kind,mode=mode):
+                y=[u-v for u,v in zip(self.render(1,kind,mode,x,p),x)][14400:14400+2*N:2]
                 # level the decay, so the window sees the whole stretch
                 k=2048;env=[math.sqrt(sum(v*v for v in y[i:i+k])/k)+1e-9 for i in range(0,N,k)];env.append(env[-1])
                 y=[v/(env[i//k]*(env[i//k+1]/env[i//k])**(i%k/k))*(.5-.5*math.cos(2*math.pi*i/N)) for i,v in enumerate(y)]
