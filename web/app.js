@@ -1681,16 +1681,19 @@ async function copyEffectsTo(i) {
     label: `Block ${a + 1} · ${label(from[a].type)} →`, value: defaults[k],
     options: options.map(b => [b.position, `Block ${b.position + 1} · ${label(b.type)}${b.type === 255 ? '' : ' (replace)'}`]),
   }));
+  const makePlan = picks => {
+    const p = copyPresetEffects(source, destination, selection.checks.map((a, k) => ({ from: a, to: picks[k] })));
+    const human = record => libHuman(readPresetRecord(record, { floats: stored }), stored, true);
+    validatePresetChain(catalog, human(p.record), { destination: human(destination), source: human(source), changes: p.changes });
+    return p;
+  };
+  // a refused chain is shown in the dialog, which keeps the chosen blocks
+  const refused = picks => { try { makePlan(picks); return ''; } catch (e) { return e.message; } };
   const positions = await ask(`Destination ${pad2(j + 1)} · ${presetName(destination)}`, 'Choose where each effect goes. Matching block positions keep MIDI assignments consistent. Occupied blocks are marked replace.', 'Review copy', {
-    selects: mapping, validatePicks: picks => new Set(picks).size !== picks.length ? 'Choose a different destination block for each effect.' : '',
+    selects: mapping, validatePicks: picks => new Set(picks).size !== picks.length ? 'Choose a different destination block for each effect.' : refused(picks),
   });
   if (!positions || copyOrderPending() || state.store !== store) return;
-  let plan;
-  try {
-    plan = copyPresetEffects(source, destination, selection.checks.map((a, k) => ({ from: a, to: positions[k] })));
-    const human = record => libHuman(readPresetRecord(record, { floats: stored }), stored, true);
-    validatePresetChain(catalog, human(plan.record), { destination: human(destination), source: human(source), changes: plan.changes });
-  } catch (e) { toast(e.message, 'bad'); return; }
+  const plan = makePlan(positions);
   const replace = plan.changes.some(c => c.replaced != null), lines = plan.changes.map(c => `Block ${c.to + 1}: ${label(c.type)}${c.replaced != null ? ` replaces ${label(c.replaced)}` : ' → empty'}`);
   const message = [...lines, '', ...(replace ? ['WARNING: the listed existing effects, settings and CTL assignments will be overwritten.'] : []),
     `Only these blocks in preset ${pad2(j + 1)} will change. Its name and other effects stay unchanged. Songs using this preset will play its updated chain.`];

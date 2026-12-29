@@ -202,6 +202,12 @@ function recallValues(catalog, { types, values }) {
     return v == null || Number.isNaN(v) ? p.initial : v;
   }) }));
 }
+/** The chain the pedal makes of a record when it loads it (preset_store.h store_record_to_words): the 48 kHz firmware
+ *  keeps the first NAM and the first IR block by slot and empties the others. Never changes the record. */
+function recalledChain(catalog, chain) {
+  const types = catalog.rate !== 48000 ? chain.types : chain.types.map((t, k) => (ONE_EACH.has(t) && chain.types.indexOf(t) !== k ? EMPTY : t));
+  return { ...chain, types };
+}
 function effectiveDelay(catalog, types, vals, slot) {
   const p = RING.tails[types[slot]];
   if (p === undefined) return null;
@@ -212,8 +218,12 @@ function effectiveDelay(catalog, types, vals, slot) {
  * Delay TIME can already exceed the ring's cap in a playable saved preset.
  * Reject only a new loss of effective delay time: retained blocks compare to
  * the original destination, copied blocks to the original source (not the
- * unrelated effect they replace). Changes use visible chain positions. */
-export function validatePresetChain(catalog, { types, values, order }, { destination, source, changes = [] } = {}) {
+ * unrelated effect they replace). Changes use visible chain positions.
+ * Presets of regular Frost may hold two NAM or IR blocks, or an IR away from its NAM: the pedal corrects that when it
+ * loads them, so only a cabinet move the copy itself causes is refused. */
+export function validatePresetChain(catalog, chain, { destination, source, changes = [] } = {}) {
+  const { types, values, order } = recalledChain(catalog, chain);
+  destination &&= recalledChain(catalog, destination); source &&= recalledChain(catalog, source);
   if (types.some(t => t !== EMPTY && !catalog.effects[t])) throw new Error('The resulting chain contains an unsupported effect.');
   const vals = recallValues(catalog, { types, values });
   const original = destination && recallValues(catalog, destination), incoming = source && recallValues(catalog, source);
@@ -235,5 +245,6 @@ export function validatePresetChain(catalog, { types, values, order }, { destina
     }
   }
   if (catalog.dsp && chainCost(catalog, types, vals) > catalog.dsp.limit) throw new Error('The resulting chain exceeds the DSP limit. Choose fewer effects.');
-  if (pairOrder(catalog, types, order).some((v, k) => v !== order[k])) throw new Error('The resulting chain would move a cabinet block. Choose another position.');
+  const placed = destination ? pairOrder(catalog, destination.types, destination.order) : order;
+  if (pairOrder(catalog, types, order).some((v, k) => v !== placed[k])) throw new Error('The resulting chain would move a cabinet block. Choose another position.');
 }

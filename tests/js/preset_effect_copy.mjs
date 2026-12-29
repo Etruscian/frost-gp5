@@ -125,6 +125,32 @@ for (const cat of [catalog, nativeCatalog]) {
   const missing=structuredClone(capped); missing.values[0].pop();
   copy(gain,missing,[{from:0,to:0}]).check();
 }
+// Presets of regular Frost stay in their old format on a 48 kHz pedal, which corrects them at each load: the first NAM and
+// IR stay, and the IR moves next to the NAM. They are valid destinations; the copy leaves those blocks as stored.
+for (const native of [false, true]) {
+  const N = 255, slots = [0,1,2,3,4,5,6,7,8];
+  const chain = (types, order = slots) => ({ native, order, types: [...types,...Array(9-types.length).fill(N)],
+    enabled: [...types.map(t=>t !== N),...Array(9-types.length).fill(0)],
+    values: [...types.map(t=>(nativeCatalog.effects[t]?.params||[]).map(p=>p.initial)),...Array(9-types.length).fill([])] });
+  const check = (from, to, at) => {
+    const sr=buildPresetRecord('SRC',from), dr=buildPresetRecord('DST',to), plan=copyPresetEffects(sr,dr,[{from:0,to:at}]);
+    const read=r=>readPresetRecord(r,{floats:true}), after=read(plan.record);
+    validatePresetChain(nativeCatalog,after,{source:read(sr),destination:read(dr),changes:plan.changes});
+    assert.deepEqual(after.types.filter(t=>t===3||t===33),to.types.filter(t=>t===3||t===33),'NAM and IR blocks stay as stored');
+  };
+  const gain = chain([0]);
+  check(gain, chain([33,3]), 2);
+  check(gain, chain([33,0,3]), 3);                    // IR away from its NAM
+  check(gain, chain([3,33]), 2);                      // IR before the NAM
+  check(gain, chain([3,33,N],[1,2,0,3,4,5,6,7,8]), 3);  // the same rule by position, not by slot
+  check(gain, chain([3,3]), 2);                       // two cabinets
+  check(gain, chain([33,33]), 2);                     // two NAM blocks
+  check(gain, chain([33,3,0,3]), 4);
+  check(chain([0,3,3]), chain([33,3]), 2);            // the source may be one too
+  // An effect put between the NAM and its IR really does move the cabinet, and real limits still hold.
+  assert.throws(()=>check(gain, chain([33,N,3]), 1),/move a cabinet block/);
+  assert.throws(()=>check(chain([68]), chain([3,3,68]), 3),/effect memory/);
+}
 // Reserve exact matches before assigning unmatched effects to empties or
 // replacements: early position 0 is protected, position 1 is an exact match.
 assert.deepEqual(defaultCopyPositions([0,1],[{position:1,type:1},{position:2,type:2}]),[2,1]);
