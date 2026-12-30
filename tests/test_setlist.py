@@ -71,6 +71,48 @@ class SetlistTests(unittest.TestCase):
         c.ge_turn(1);c.ge_foot();self.settle();self.assertEqual(self.at(),(1,0,2))
         revision=c.ge_actual_revision();c.ge_foot();self.settle()                       # one part: no reload, no gap
         self.assertEqual((self.at(),c.ge_actual_revision()),((1,0,2),revision))
+    def scenes(self,*scenes,preset=0):
+        """One song whose parts all play `preset`, each with a scene (None = as saved)."""
+        self.data['songs']=[{'id':3,'name':'One sound','parts':[{'name':f'Part {i}','preset':preset,**({} if s is None else {'scene':s})} for i,s in enumerate(scenes)]}]
+        self.data['order']=[3];self.install()
+    def filled(self):return sum(1<<i for i in range(9) if self.lib.ge_type(i)!=255)
+    def turn_a_knob(self):
+        """Turn the first knob of the first effect by hand: only a load of the preset brings the stored value back."""
+        c=self.lib;slot=next(i for i in range(9) if c.ge_type(i)!=255);old=c.ge_value(slot,0);new=old+(5 if old<50 else -5)
+        self.assertTrue(c.ge_queue(slot,0,new));self.settle();self.assertEqual(c.ge_value(slot,0),new);return slot,new
+    def test_parts_of_one_preset_only_change_the_scene(self):
+        c=self.lib;saved=c.ge_enabled_mask();full=self.filled();one=full&-full
+        self.scenes(None,0,one,0x1ff);self.assertEqual(self.js(['setGet'])[0],self.data);self.assertEqual(c.ge_enabled_mask(),saved)
+        slot,turned=self.turn_a_knob()
+        for part,mask in ((1,0),(2,one),(3,full),(0,saved)):
+            revision=c.ge_actual_revision();c.ge_foot();self.settle()
+            self.assertEqual((self.at(),c.ge_enabled_mask()),((0,part,0),mask));self.assertEqual(c.ge_paint(),0)
+            self.assertEqual((c.ge_actual_revision(),c.ge_value(slot,0)),(revision+1,turned))   # one command; a load would bring the stored knob back
+        self.cc(115,127);self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),0));self.assertEqual(c.ge_value(slot,0),turned)   # the same over MIDI
+    def test_an_effect_changed_by_hand_is_loaded_back(self):
+        c=self.lib;types=[c.ge_type(i) for i in range(9)];order=[c.ge_order(i) for i in range(9)];self.scenes(None,0)
+        slot=next(i for i in range(9) if types[i]!=255);self.assertTrue(c.ge_type_change(slot,1 if types[slot]!=1 else 2));self.settle()
+        self.assertNotEqual([c.ge_type(i) for i in range(9)],types);c.ge_foot();self.settle()
+        self.assertEqual(([c.ge_type(i) for i in range(9)],[c.ge_order(i) for i in range(9)]),(types,order));self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),0))
+    def test_part_of_another_preset_loads_with_its_scene(self):
+        c=self.lib;full=self.filled();self.data['songs'][0]['parts'][1]['scene']=0;self.data['songs'][1]['parts'][0]['scene']=full;self.install()
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,1),0))
+        c.ge_turn(1);c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((1,0,2),full))
+        c.ge_reboot();self.settle();self.assertEqual(self.at(),(0,0,0))
+    def test_scene_of_the_first_part_plays_at_power_on(self):
+        c=self.lib;self.scenes(0,None);self.assertEqual((self.at(),c.ge_enabled_mask()),((0,0,0),0))
+    def test_preset_stored_again_from_the_website_is_loaded(self):
+        c=self.lib;self.scenes(None,0);self.js(['rename',0,'NEW NAME']);self.settle()        # its record changed: the DSP no longer has it for sure
+        while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
+        slot,turned=self.turn_a_knob();c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),0));self.assertNotEqual(c.ge_value(slot,0),turned)
+        slot,turned=self.turn_a_knob();c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_value(slot,0)),((0,0,0),turned))   # now it is known again
+    def test_scene_stays_gapless_after_a_save_on_the_pedal(self):
+        c=self.lib;self.scenes(None,0);self.assertEqual(c.ge_flash_save(0),1);self.settle()
+        while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
+        slot,turned=self.turn_a_knob();c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_value(slot,0)),((0,1,0),0,turned))
+    def test_setlist_version_queries(self):
+        self.install()
+        self.assertEqual(self.host([0x7e,0x1b,2]),bytes([0x7e,0x1b,2]));self.assertEqual(self.host([0x7e,0x1b])[:4],bytes([0x7e,0x1b,1,1]))
     def test_loop_and_song_hold_settings_persist(self):
         c=self.lib;self.install();c.ge_long_press()
         settings_nav.set_value(c,settings_nav.LOOP,1);settings_nav.set_value(c,settings_nav.HOLD,2);self.assertEqual(c.ge_paint(),0)

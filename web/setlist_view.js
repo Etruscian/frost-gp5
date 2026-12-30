@@ -1,5 +1,5 @@
-import { emptySetlist, encodeSetlist, SetlistStore } from './setlist.js?v=1.21.22';
-import { keepName } from './i18n.js?v=1.21.22';
+import { emptySetlist, encodeSetlist, SetlistStore } from './setlist.js?v=1.21.23';
+import { keepName } from './i18n.js?v=1.21.23';
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 export class SetlistView {
   constructor(root, ui) {
@@ -22,6 +22,22 @@ export class SetlistView {
   button(label, action, aria) { const b = el('button', label, 'btn small ghost'); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); b.onclick = action; return b; }
   input(label, value, change) { const l = el('label'), i = el('input'); l.append(el('span', label, 'inputlabel')); i.value = value; i.maxLength = 16; i.oninput = () => { change(i.value); this.changed(false); }; l.append(i); return l; }
   move(array, index, delta) { const to = index + delta; if (to < 0 || to >= array.length) return; [array[index], array[to]] = [array[to], array[index]]; this.changed(); }
+  /** The scene of a part: its preset as saved, or a choice of the blocks that are on (part.scene, one bit per slot). */
+  scene(part, i) {
+    const box = el('div', null, 'setlist-scene'), pick = el('select'), blocks = (this.presets[part.preset] && this.ui.blocks?.(part.preset)) || [];
+    pick.setAttribute('aria-label', `Scene for part ${i + 1}`);
+    for (const [value, label] of [['saved', 'Scene: as saved'], ['own', 'Scene: choose blocks']]) { const o = el('option', label); o.value = value; pick.append(o); }
+    pick.value = part.scene === undefined ? 'saved' : 'own'; pick.disabled = part.scene === undefined && !blocks.length;
+    pick.onchange = () => { if (pick.value === 'saved') delete part.scene; else part.scene = blocks.reduce((mask, b) => b.on ? mask | 1 << b.slot : mask, 0); this.changed(); };
+    box.append(pick);
+    for (const b of blocks) {
+      const on = part.scene === undefined ? b.on : !!(part.scene >> b.slot & 1), t = keepName(this.button(b.name, () => {
+        part.scene ^= 1 << b.slot; t.setAttribute('aria-pressed', !!(part.scene >> b.slot & 1)); this.changed(false);
+      }));
+      t.setAttribute('aria-pressed', on); t.disabled = part.scene === undefined; box.append(t);
+    }
+    return box;
+  }
   render() {
     const r = this.root; r.replaceChildren();
     const toolbar = el('div', null, 'actions'), read = this.button('Read from pedal', async () => {
@@ -61,12 +77,12 @@ export class SetlistView {
       const parts = el('ol', null, 'setlist-parts'); library.append(parts);
       song.parts.forEach((part, i) => {
         const row = el('li'), sel = el('select'); sel.setAttribute('aria-label', `Preset for part ${i + 1}`);
-        for (let p = 0; p < 60; p++) { const opt = keepName(el('option', `${String(p + 1).padStart(2, '0')} · ${this.presets[p]?.name || 'Missing preset'}`), !!this.presets[p]?.name); opt.value = p; sel.append(opt); } sel.value = part.preset; sel.onchange = () => { part.preset = Number(sel.value); this.changed(); };
-        row.append(this.input(`Part ${i + 1}`, part.name, v => part.name = v), sel, this.button('↑', () => this.move(song.parts, i, -1), `Move part ${i + 1} up`), this.button('↓', () => this.move(song.parts, i, 1), `Move part ${i + 1} down`));
+        for (let p = 0; p < 60; p++) { const opt = keepName(el('option', `${String(p + 1).padStart(2, '0')} · ${this.presets[p]?.name || 'Missing preset'}`), !!this.presets[p]?.name); opt.value = p; sel.append(opt); } sel.value = part.preset; sel.onchange = () => { part.preset = Number(sel.value); delete part.scene; this.changed(); };
+        row.append(this.input(`Part ${i + 1}`, part.name, v => part.name = v), sel, this.scene(part, i), this.button('↑', () => this.move(song.parts, i, -1), `Move part ${i + 1} up`), this.button('↓', () => this.move(song.parts, i, 1), `Move part ${i + 1} down`));
         if (song.parts.length > 1) row.append(this.button('Remove', () => { song.parts.splice(i, 1); this.changed(); })); parts.append(row);
       });
-      library.append(this.button('Add part', () => { if (song.parts.length >= 16) return this.ui.error('A song supports at most 16 parts.'); song.parts.push({ name: `Part ${song.parts.length + 1}`, preset: song.parts.at(-1).preset }); this.changed(); }));
-    } else library.append(el('p', 'Create a song, name its parts and choose a saved preset for each.', 'hint'));
+      library.append(this.button('Add part', () => { if (song.parts.length >= 16) return this.ui.error('A song supports at most 16 parts.'); song.parts.push({ ...song.parts.at(-1), name: `Part ${song.parts.length + 1}` }); this.changed(); }));
+    } else library.append(el('p', 'Create a song, name its parts and choose a saved preset for each. The scene of a part says which blocks of its preset are on.', 'hint'));
     order.append(el('h2', 'Setlist'), this.input('Setlist name', this.data.name, v => this.data.name = v));
     const items = el('ol', null, 'setlist-order'); order.append(items);
     this.data.order.forEach((id, i) => { const row = el('li'), song = this.data.songs.find(s => s.id === id); row.append(keepName(el('b', song?.name || 'Missing song'), !!song?.name), this.button('↑', () => this.move(this.data.order, i, -1), `Move song ${i + 1} up`), this.button('↓', () => this.move(this.data.order, i, 1), `Move song ${i + 1} down`), this.button('Remove', () => { this.data.order.splice(i, 1); this.changed(); })); items.append(row); });

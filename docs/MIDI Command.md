@@ -222,7 +222,8 @@ CC 114 to 118 on channel 1 move through the setlist stored on the pedal:
 Send **127** once per press for CC 114 to 117; values under 64, a button release of 0
 too, are ignored. CC 118 ignores 0 and numbers past the end of the setlist.
 
-The part loads at once, with no confirmation, and the pedal shows the song card, also
+The part starts at once, with no confirmation (a part with the preset that already plays
+only changes its [scene](User%20Guide.md#7-songs-and-setlists), without a gap), and the pedal shows the song card, also
 when LIST is PRESETS. A preset command (PC, CC 113) goes back to the chain and leaves
 the place in the setlist as it was, so one pair of footswitches can step through presets
 and another through songs. The first step after power-on starts the first song, unless

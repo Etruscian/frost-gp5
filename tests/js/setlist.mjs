@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { encodeSetlist, decodeSetlist, emptySetlist, SetlistStore } from '../../web/setlist.js';
+import { Store } from '../../web/store.js';
 const data=emptySetlist();data.songs=[{id:4,name:'Song',parts:[{name:'Intro',preset:0},{name:'Lead',preset:59}]}];data.order=[4,4];
 const encoded=encodeSetlist(data);assert.deepEqual(decodeSetlist(encoded.bytes),data);
 assert.equal(encoded.used,148);
@@ -26,4 +27,13 @@ const s=new SetlistStore(store);await assert.rejects(()=>s.write(data),/Read the
  const x=new SetlistStore(st);await x.read();await x.clear();
  assert.deepEqual([...written.subarray(0,6)],[70,71,1,0,9,9]);assert.ok(written.subarray(64).every(b=>b===0));
  assert.deepEqual(decodeSetlist(written.subarray(64)),emptySetlist());}
+// Scenes: only a setlist that has one is written as version 2; a part without one plays its preset as saved.
+{assert.equal(encoded.bytes[4],1);const d=structuredClone(data);d.songs[0].parts[1].scene=0;d.songs.push({id:9,name:'Two',parts:[{name:'All',preset:3,scene:0x1ff},{name:'Saved',preset:3}]});
+ const e=encodeSetlist(d);assert.equal(e.bytes[4],2);assert.equal(e.used,96+2*(18+2*19));assert.deepEqual(decodeSetlist(e.bytes),d);
+ for(const scene of [-1,0x200,1.5,null,'1']){const bad=structuredClone(d);bad.songs[0].parts[0].scene=scene;assert.throws(()=>encodeSetlist(bad),/Invalid scene/);}
+ // the pedal is asked first: firmware without scenes keeps its setlist
+ const pedal=scenes=>new Store({ask:async q=>q.length===2?Uint8Array.from([0x7e,0x1b,1,1,0,0,0,0]):scenes?Uint8Array.from([0x7e,0x1b,2]):null});
+ const group=b=>{const g=new Uint8Array(4032);g.set(b,64);return g;};
+ await pedal(true).checkSetlist(group(e.bytes));await pedal(false).checkSetlist(group(encoded.bytes));
+ await assert.rejects(()=>pedal(false).checkSetlist(group(e.bytes)),/cannot play scenes/);}
 console.log('setlist format and conflict checks passed');

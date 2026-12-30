@@ -1297,7 +1297,8 @@ to an existing preset number. A setlist arranges songs in performance order.
 1. Save the presets you want to use first.
 2. Open **Setlists** on the website. If preserving an existing pedal
    setlist, use **Read from pedal** before editing your draft.
-3. Create a song, name its parts, and assign a preset number to each part.
+3. Create a song, name its parts, and assign a preset number to each part. Choose a
+   **scene** for a part if some blocks of that preset must be on or off there.
 4. **Add the song to the setlist order.** A song in the library alone will not
    appear in the pedal's performance setlist.
 5. Name the setlist, arrange the songs, and choose **Save setlist to pedal**. Confirm
@@ -1315,6 +1316,15 @@ SETTINGS → DISPLAY → **LOOP** decides:
 - **SONG** (default): back to the first part of the same song. A song of one part
   keeps playing without a gap.
 - **SETLIST**: on to the next song, and from the last song back to the first.
+
+**Scenes.** A scene says which blocks of the part's preset are on. When the next part uses
+the preset that already plays, the pedal does not load it again: it only switches the
+blocks, without a gap, and knobs you turned stay as they are. Blocks you switched by hand
+go to the part's scene (or to their saved state, for a part without one). The preset is
+loaded again if you changed, moved, added or removed an effect, or stored another sound in
+its place. A part with a different preset loads as before, with the usual short gap. To
+play a whole song without gaps, put its effects in one preset and give each part a scene.
+Saving the preset while a scene plays saves the blocks as they are at that moment.
 
 **Change the song.** Turn PARA, either way and round the ends. The screen shows the
 picked song with its place in the setlist and **TAP TO START**; the sound does not
@@ -1342,10 +1352,12 @@ storage and are not transferred until you save.
 
 The limits are up to 64 library songs, 16 parts per song and 64 performance
 entries, subject to shared storage. For example, 44 songs with four parts or
-32 songs with six parts fit. The website checks the storage limit.
+32 songs with six parts fit; once any part has a scene, 41 songs with four parts or 29
+songs with six parts. The website checks the storage limit.
 
 Parts reference slot numbers, not copies of presets. Moving, deleting or
-replacing a preset changes what referencing parts play. Check your setlist
+replacing a preset changes what referencing parts play. A scene belongs to the blocks
+of its preset, so check it after replacing effects there. Check your setlist
 after reorganizing presets. Preset changes reset effect histories; delay and
 reverb tails do not spill over. Avoid editing/writing storage while performing,
 as saving can briefly interrupt audio.
