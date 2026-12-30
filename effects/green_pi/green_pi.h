@@ -8,12 +8,12 @@
  *
  * SUSTAIN and VOLUME are the pedal's linear 100 k pots, 0..100 from end to end: VOLUME is not the other drives' LEVEL,
  * and 100 is far above unity, as on the pedal. TONE 0 is the bass end. An input of 1.0 counts as 1 V, a hot pickup's peak. */
-typedef struct { float in,fb,di,i; } FrostGreenPiStage;   /* volts on its input, feedback and diode capacitors; its input current */
+typedef struct { float in,fb,di,over; } FrostGreenPiStage;   /* volts on its input, feedback and diode capacitors, and over its source resistance */
 typedef struct {
     FrostGreenPiStage stage[3];
     struct {
         float up[3];           /* the last inputs, for the step to 96 kHz */
-        float down[5],mid[3];  /* the third stage's last outputs, for the step back to 48 kHz */
+        float down[5];         /* sums of the third stage's last outputs, for the step back to 48 kHz */
     } rate;
     struct {
         float pot;             /* the capacitor before the SUSTAIN pot */
