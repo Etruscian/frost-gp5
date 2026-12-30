@@ -419,10 +419,10 @@ function backToDemo() { if (flatSkin() && state.mode === 'off' && !state.op && !
 async function demo(open = true, quiet = false) {
   if (state.op || isBusy()) return;
   disconnect(); if (!quiet) notice('');
-  await useCatalog(false); const catalog = await loadCatalog(); wholeCatalog(catalog);
+  await useCatalog(true); const catalog = await loadCatalog(); wholeCatalog(catalog);   // the effects of the current 48 kHz firmware
   const store = new DemoStore(catalog), sim = simulatedPedal(catalog, store);
   state.mode = 'demo'; state.store = store;   // presets in memory only (demo_store.js): the preset header, list and Save work, nothing reaches a pedal
-  await live.attach(q => sim.ask(q));
+  await live.attach(q => sim.ask(q), { native: true });
   await refreshAll();
   setLivePanel(); renderLists(); showStatus(); updateButtons(); if (open) go('live');
   if (!quiet) toast('Demo: a simulated pedal. Presets stay in this page only; nothing is sent to a real GP-5.');
