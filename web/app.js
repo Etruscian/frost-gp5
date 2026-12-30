@@ -440,7 +440,7 @@ async function exclusive(what, fn, refresh = refreshAll) {
   state.op = what; const settling = live.pause(true); showStatus(); updateButtons();
   await Promise.all([Promise.resolve(settling).catch(() => {}), meters.settle()]);
   try { await fn(); return true; }
-  catch (e) { notice(`${what} failed: ${e.message || e}`); toast(`${what} failed.`, 'bad'); return false; }
+  catch (e) { const text = `${what} failed: ${e.message || e}`; notice(text); toast(text, 'bad'); return false; }   // the toast too: the notice is at the top, often out of sight
   finally { state.op = null; live.pause(false); showStatus(); if (state.store) await refresh(); updateButtons(); }
 }
 
