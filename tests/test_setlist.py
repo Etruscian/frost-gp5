@@ -130,6 +130,11 @@ class SetlistTests(unittest.TestCase):
         slot,turned=self.turn_a_knob();self.cc(118,1);self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_view(),c.ge_value(slot,0)),((0,0,0),0,15,turned))
         self.cc(118,2);c.ge_midi(0xb,0xb0,106,0);self.settle();self.assertEqual(c.ge_enabled_mask(),0)
         self.cc(118,2);self.assertEqual((self.at(),c.ge_enabled_mask()),((1,0,0),saved))    # a part without a scene: as saved
+    def test_effect_added_later_is_on_in_a_scene_that_leaves_its_slot_on(self):
+        c=self.lib;full=self.filled();slot=next(i for i in range(9) if not full>>i&1);self.scenes(None,0x1ff&~full)   # as the website makes it: all blocks off
+        self.assertTrue(c.ge_type_change(slot,1));self.settle();self.assertTrue(c.ge_enable(slot,1));self.settle();self.assertEqual(c.ge_flash_save(0),1);self.settle()
+        while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),1<<slot))
     def test_after_a_dsp_restart_the_next_part_is_loaded(self):
         """The DSP may have lost the preset, so the same preset is no reason to skip the load."""
         c=self.lib;self.scenes(None,0)

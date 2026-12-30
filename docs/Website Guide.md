@@ -643,6 +643,7 @@ There are two separate things: a **song library** of named parts and a
    for this part. Another preset starts with **as saved** again, and **Add part** copies
    the preset and scene of the last part. Consecutive parts with the same preset change
    without a gap; see the [User Guide](User%20Guide.md#7-songs-and-setlists).
+   An effect you add to the preset later, in an empty place, starts switched on in its scenes.
    Scenes need firmware that supports them: older firmware refuses to store them here.
 5. Click **Add to setlist**. A library song alone is not in performance order.
 6. Name the setlist. Use its up/down controls to arrange the performance order.

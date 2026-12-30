@@ -1,6 +1,8 @@
 import { emptySetlist, encodeSetlist, SetlistStore } from './setlist.js?v=1.21.23';
 import { keepName } from './i18n.js?v=1.21.23';
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+/** A scene has the slots its preset leaves empty switched on, so an effect added there later is heard in it. */
+const openSlots = blocks => blocks.reduce((mask, b) => mask & ~(1 << b.slot), 0x1ff);
 export class SetlistView {
   constructor(root, ui) {
     this.root = root; this.ui = ui; this.data = emptySetlist(); this.selected = 0; this.dirty = false; this.presets = {}; this.storage = null;
@@ -22,13 +24,16 @@ export class SetlistView {
   button(label, action, aria) { const b = el('button', label, 'btn small ghost'); b.type = 'button'; if (aria) b.setAttribute('aria-label', aria); b.onclick = action; return b; }
   input(label, value, change) { const l = el('label'), i = el('input'); l.append(el('span', label, 'inputlabel')); i.value = value; i.maxLength = 16; i.oninput = () => { change(i.value); this.changed(false); }; l.append(i); return l; }
   move(array, index, delta) { const to = index + delta; if (to < 0 || to >= array.length) return; [array[index], array[to]] = [array[to], array[index]]; this.changed(); }
+  /** Scenes made before openSlots, or before a block was removed. */
+  openScenes() { for (const song of this.data.songs) for (const part of song.parts) { const blocks = part.scene === undefined ? [] : this.blocks(part.preset); if (blocks.length) part.scene |= openSlots(blocks); } }
+  blocks(preset) { return (this.presets[preset] && this.ui.blocks?.(preset)) || []; }
   /** The scene of a part: its preset as saved, or a choice of the blocks that are on (part.scene, one bit per slot). */
   scene(part, i) {
-    const box = el('div', null, 'setlist-scene'), pick = el('select'), blocks = (this.presets[part.preset] && this.ui.blocks?.(part.preset)) || [];
+    const box = el('div', null, 'setlist-scene'), pick = el('select'), blocks = this.blocks(part.preset);
     pick.setAttribute('aria-label', `Scene for part ${i + 1}`);
     for (const [value, label] of [['saved', 'Scene: as saved'], ['own', 'Scene: choose blocks']]) { const o = el('option', label); o.value = value; pick.append(o); }
     pick.value = part.scene === undefined ? 'saved' : 'own'; pick.disabled = part.scene === undefined && !blocks.length;
-    pick.onchange = () => { if (pick.value === 'saved') delete part.scene; else part.scene = blocks.reduce((mask, b) => b.on ? mask | 1 << b.slot : mask, 0); this.changed(); };
+    pick.onchange = () => { if (pick.value === 'saved') delete part.scene; else part.scene = blocks.reduce((mask, b) => b.on ? mask | 1 << b.slot : mask, openSlots(blocks)); this.changed(); };
     box.append(pick);
     for (const b of blocks) {
       const on = part.scene === undefined ? b.on : !!(part.scene >> b.slot & 1), t = keepName(this.button(b.name, () => {
@@ -53,7 +58,7 @@ export class SetlistView {
       }
       const missing = this.data.songs.some(s => s.parts.some(p => !this.presets[p.preset]));
       if (!await this.ui.confirm('Save songs and setlist?', `Replace the pedal’s song library and setlist with this draft (${this.data.songs.length} songs, ${this.data.order.length} entries).${missing ? ' Some preset references are missing and cannot be played until saved.' : ''}`, 'Save')) return;
-      await this.ui.exclusive('Saving setlist', async () => { await this.storage.write(this.data); this.dirty = false; localStorage.removeItem('frost-setlist-draft'); this.ui.saved(); this.render(); });
+      await this.ui.exclusive('Saving setlist', async () => { this.openScenes(); await this.storage.write(this.data); this.dirty = false; localStorage.removeItem('frost-setlist-draft'); this.ui.saved(); this.render(); });
     }); write.disabled = !this.storage; write.className = 'btn small primary';
     const remove = this.button('Remove setlist from pedal', async () => {
       if (!await this.ui.confirm('Remove the setlist from the pedal?', 'The songs and setlist stored on the pedal are deleted; the Setlist home screen then shows NO SETLIST. Presets and global settings are kept. This browser draft stays, so you can save it again.', 'Remove', { danger: true })) return;

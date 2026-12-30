@@ -26,17 +26,25 @@ click('New song');
 assert.equal(labelled('Scene for part 1').value, 'saved'); assert.equal('scene' in parts()[0], false);
 assert.deepEqual(shown(1), [['DRIVE', 'true', true], ['CHORUS', 'false', true], ['CAB', 'true', true]]);   // as saved: shown, not editable
 choose('Scene for part 1', 'own');
-assert.equal(parts()[0].scene, 1 << 4 | 1 << 8);                                                          // starts from the saved states
+const open = 0x1ff & ~(1 << 4 | 1 << 0 | 1 << 8);                                                         // the slots without a block: on, for an effect added later
+assert.equal(parts()[0].scene, open | 1 << 4 | 1 << 8);                                                   // starts from the saved states
 blocks(1)[0].onclick(); blocks(1)[1].onclick();
-assert.equal(parts()[0].scene, 1 << 0 | 1 << 8); assert.deepEqual(shown(1), [['DRIVE', 'false', false], ['CHORUS', 'true', false], ['CAB', 'true', false]]);
-assert.equal(JSON.parse(saved.get('frost-setlist-draft')).songs[0].parts[0].scene, 1 << 0 | 1 << 8);       // the draft keeps it
+assert.equal(parts()[0].scene, open | 1 << 0 | 1 << 8); assert.deepEqual(shown(1), [['DRIVE', 'false', false], ['CHORUS', 'true', false], ['CAB', 'true', false]]);
+assert.equal(JSON.parse(saved.get('frost-setlist-draft')).songs[0].parts[0].scene, open | 1 << 0 | 1 << 8);       // the draft keeps it
 
 click('Add part');                                                                                        // copies the preset and the scene, and is its own part
-assert.deepEqual(parts()[1], { name: 'Part 2', preset: 0, scene: 1 << 0 | 1 << 8 });
-blocks(2)[2].onclick(); assert.equal(parts()[1].scene, 1); assert.equal(parts()[0].scene, 1 << 0 | 1 << 8);
+assert.deepEqual(parts()[1], { name: 'Part 2', preset: 0, scene: open | 1 << 0 | 1 << 8 });
+blocks(2)[2].onclick(); assert.equal(parts()[1].scene, open | 1); assert.equal(parts()[0].scene, open | 1 << 0 | 1 << 8);
 choose('Preset for part 2', '1');                                                                         // another preset: other blocks, so as saved again
 assert.equal(parts()[1].preset, 1); assert.equal('scene' in parts()[1], false); assert.deepEqual(shown(2), [['ECHO', 'true', true]]);
 choose('Scene for part 1', 'saved'); assert.equal('scene' in parts()[0], false);
+
+// An effect added to the preset later is on in a scene made before. A scene without that is put right when it is saved, by the blocks of its preset at that time.
+choose('Scene for part 1', 'own'); blocks(1)[0].onclick(); chains[0].push({ slot: 2, name: 'DELAY', on: true }); view.render();
+assert.deepEqual(shown(1).map(b => b[1]), ['false', 'false', 'true', 'true']); chains[0].pop();
+parts()[0].scene = 1 << 8; view.ui.confirm = async () => true; view.ui.saved = () => {}; view.ui.exclusive = (what, fn) => fn();
+let written; view.storage = { write: async data => { written = structuredClone(data); } }; view.render(); await click('Save setlist to pedal');
+assert.equal(written.songs[0].parts[0].scene, open | 1 << 8); assert.equal('scene' in written.songs[0].parts[1], false);
 
 choose('Preset for part 2', '9');                                                                         // a missing preset has no blocks to choose
 assert.equal(labelled('Scene for part 2').disabled, true); assert.deepEqual(shown(2), []);
