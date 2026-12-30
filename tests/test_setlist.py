@@ -135,6 +135,38 @@ class SetlistTests(unittest.TestCase):
         self.assertTrue(c.ge_type_change(slot,1));self.settle();self.assertTrue(c.ge_enable(slot,1));self.settle();self.assertEqual(c.ge_flash_save(0),1);self.settle()
         while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
         c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),1<<slot))
+    def test_blocks_moved_by_hand_are_loaded_back(self):
+        c=self.lib;order=[c.ge_order(i) for i in range(9)];self.scenes(None,0);moved=(ct.c_uint8*9)(order[1],order[0],*order[2:])
+        self.assertTrue(c.ge_web_order(moved,9));self.settle();self.assertNotEqual([c.ge_order(i) for i in range(9)],order)
+        c.ge_foot();self.settle();self.assertEqual((self.at(),[c.ge_order(i) for i in range(9)],c.ge_enabled_mask()),((0,1,0),order,0))
+    def test_scene_stays_gapless_after_saving_a_changed_knob(self):
+        c=self.lib;self.scenes(None,0);self.turn_a_knob();self.assertEqual(c.ge_flash_save(0),1);self.settle()   # another record than before
+        while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
+        slot,turned=self.turn_a_knob();c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_value(slot,0)),((0,1,0),turned))
+    def test_after_a_failed_save_the_next_part_is_loaded(self):
+        c=self.lib;self.scenes(None,0);slot,turned=self.turn_a_knob();c.ge_flash_cut(1,60);c.ge_flash_save(0)
+        for _ in range(300):c.ge_pump(1);c.ge_tick_draw()
+        c.ge_flash_cut(0,0);self.assertEqual(c.ge_capture_error(),1)
+        while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),0));self.assertNotEqual(c.ge_value(slot,0),turned)
+    def test_after_a_refused_load_the_part_is_loaded(self):
+        c=self.lib;c.ge_load_budget.argtypes=[ct.c_uint32];c.ge_load_default.restype=ct.c_uint32
+        self.data['songs'][0]['parts'][0]['scene']=0;self.install();slot,turned=self.turn_a_knob()
+        try:
+            c.ge_load_budget(1);c.ge_foot();self.settle();c.ge_pump(2);c.ge_tick_draw();self.assertEqual((self.at(),c.ge_set_error(),c.ge_value(slot,0)),((0,0,0),1,turned))   # DSP LIMIT: the sound stays
+        finally:c.ge_load_budget(c.ge_load_default())
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_set_error(),c.ge_enabled_mask()),((0,0,0),0,0));self.assertNotEqual(c.ge_value(slot,0),turned)
+    def test_a_scene_clears_the_missing_preset_message(self):
+        c=self.lib;self.data['songs'][0]['parts'][1]['preset']=59;self.data['songs'][1]['parts']=[{'name':'Verse','preset':0,'scene':0}];self.install()
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_set_error()),((0,0,0),1))
+        self.cc(117,127);self.assertEqual((self.at(),c.ge_set_error(),c.ge_enabled_mask()),((1,0,0),0,0))
+    def test_cabinet_of_an_older_nam_block_follows_its_scene(self):
+        """A NAM block that played its own cabinet becomes two blocks; its scene has a bit for the NAM only."""
+        c=self.lib;self.js(['namCab',1,0]);self.settle();self.scenes(0x1ff,0,1,preset=1)
+        cab=next(i for i in range(9) if c.ge_type(i)==3);self.assertEqual(c.ge_type(0),33);self.assertEqual(c.ge_enabled_mask(),self.filled())
+        for part,mask in ((1,0),(2,1|1<<cab)):
+            c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,part,1),mask))
+        self.scenes(1<<cab,0,preset=1);self.assertEqual(c.ge_enabled_mask(),0)             # the cabinet's own bit says nothing
     def test_after_a_dsp_restart_the_next_part_is_loaded(self):
         """The DSP may have lost the preset, so the same preset is no reason to skip the load."""
         c=self.lib;self.scenes(None,0)
