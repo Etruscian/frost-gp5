@@ -25,9 +25,8 @@ static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      24700, 21700, 10300, 22600, 53300, 28000, 9700, 12600,
      7400, 15900, 39800, 17200, 16200, 13100, 12100, 43900,
      58400, 29500, 33000, 71400, 21100,
-     /* GREEN PI: NOT pedal-measured. The ARM emulator's cycles for 14 measured drives, fed with hiss as well, are 2.5 to
-      * 2.9 times fewer than theirs here: that makes 67,000 to 76,000 of its 26,600. */
-     75000
+     /* GREEN PI: pedal 2026-12-30 (image befd13e1), measured the same way: 72,820 at any knob setting, plus 2 %. */
+     74300
 };
 /* NAM with its tone or cuts in use (type 33 in the table: all flat). Pedal 2026-12-23, NAM alone over the empty chain, median:
  * 11,012 flat, 15,394 tone, 15,622 both cuts, 20,015 everything. An earlier image measured 13,272 flat, so the table keeps

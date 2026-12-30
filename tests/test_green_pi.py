@@ -1,6 +1,5 @@
 """GREEN PI (117): the green Russian Big Muff's circuit, through the real registry and its block entry
-(tests/new_effects_host.c), against a simulation of the whole circuit. Host evidence only: no recording of a pedal, and
-the DSP cost in load_costs.h is an estimate until the pedal measures it."""
+(tests/new_effects_host.c), against a simulation of the whole circuit. Host evidence only: no recording of a pedal."""
 import math,unittest
 from new_effect_probe import FS,Probe,rms,sine,tone
 SUSTAIN,TONE,VOLUME=range(3)
