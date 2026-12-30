@@ -1,5 +1,8 @@
-import { crc32 } from './pedal.js?v=1.21.22';
+import { crc32 } from './pedal.js?v=1.21.23';
 export const SETLIST_BYTES = 3968;
+// A part's scene: the blocks that are on, one bit per slot (not per place in the chain). A part without one plays its
+// preset as saved. Only a setlist with a scene is written as version 2, so the others still work with older firmware.
+const SCENE_SAVED = 0xffff, SCENE_BLOCKS = 0x1ff;
 const enc = new TextEncoder(), dec = new TextDecoder();
 export const emptySetlist = () => ({ format: 'frost-setlist', version: 1, name: 'My setlist', songs: [], order: [] });
 function nameBytes(name) {
@@ -9,31 +12,41 @@ function nameBytes(name) {
 export function encodeSetlist(data) {
   if (data?.format !== 'frost-setlist' || data.version !== 1 || !Array.isArray(data.songs) || !Array.isArray(data.order) || data.songs.length > 64 || data.order.length > 64) throw new Error('Invalid Frost setlist.');
   const b = new Uint8Array(SETLIST_BYTES), ids = new Set(); b.set([70, 83, 69, 84, 1, data.songs.length, data.order.length]); b.set(nameBytes(data.name), 8);
+  const partBytes = data.songs.some(s => s?.parts?.some?.(p => p?.scene !== undefined)) ? 19 : 17, v = new DataView(b.buffer);
+  if (partBytes === 19) b[4] = 2;
   let pos = 96;
   for (const song of data.songs) {
     if (!Number.isInteger(song.id) || song.id < 0 || song.id >= 64 || ids.has(song.id) || !Array.isArray(song.parts) || !song.parts.length || song.parts.length > 16) throw new Error('Each song needs a unique ID and 1–16 parts.');
-    ids.add(song.id); const n = 18 + 17 * song.parts.length;
+    ids.add(song.id); const n = 18 + partBytes * song.parts.length;
     if (pos + n > b.length - 4) throw new Error('Song storage is full. Remove a song or some parts.');
     b[pos] = song.id; b[pos + 1] = song.parts.length; b.set(nameBytes(song.name), pos + 2);
-    song.parts.forEach((part, i) => { if (!Number.isInteger(part.preset) || part.preset < 0 || part.preset >= 60) throw new Error('Choose a preset from 01–60.'); b.set(nameBytes(part.name), pos + 18 + 17 * i); b[pos + 34 + 17 * i] = part.preset; });
+    song.parts.forEach((part, i) => {
+      if (!Number.isInteger(part.preset) || part.preset < 0 || part.preset >= 60) throw new Error('Choose a preset from 01–60.');
+      if (part.scene !== undefined && (!Number.isInteger(part.scene) || part.scene < 0 || part.scene > SCENE_BLOCKS)) throw new Error('Invalid scene in a song part.');
+      const at = pos + 18 + partBytes * i; b.set(nameBytes(part.name), at); b[at + 16] = part.preset;
+      if (partBytes === 19) v.setUint16(at + 17, part.scene ?? SCENE_SAVED, true);
+    });
     pos += n;
   }
   data.order.forEach((id, i) => { if (!Number.isInteger(id) || !ids.has(id)) throw new Error('Setlist contains an unknown song.'); b[32 + i] = id; });
-  new DataView(b.buffer).setUint32(b.length - 4, crc32(b.subarray(0, -4)), true);
+  v.setUint32(b.length - 4, crc32(b.subarray(0, -4)), true);
   return { bytes: b, used: pos, capacity: b.length - 4 };
 }
 export function decodeSetlist(b) {
   if (!(b instanceof Uint8Array) || b.length !== SETLIST_BYTES) throw new Error('Invalid setlist size.');
   if (b.every(v => v === 0)) return emptySetlist();
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  if (v.getUint32(0, true) !== 0x54455346 || b[4] !== 1 || b[5] > 64 || b[6] > 64 || v.getUint32(b.length - 4, true) !== crc32(b.subarray(0, -4))) throw new Error('Damaged or unsupported setlist.');
+  if (v.getUint32(0, true) !== 0x54455346 || (b[4] !== 1 && b[4] !== 2) || b[5] > 64 || b[6] > 64 || v.getUint32(b.length - 4, true) !== crc32(b.subarray(0, -4))) throw new Error('Damaged or unsupported setlist.');
   const name = p => { let end = p; while (end < p + 16 && b[end]) end++; return dec.decode(b.subarray(p, end)); };
-  const data = { format: 'frost-setlist', version: 1, name: name(8), songs: [], order: Array.from(b.subarray(32, 32 + b[6])) }; let pos = 96;
+  const data = { format: 'frost-setlist', version: 1, name: name(8), songs: [], order: Array.from(b.subarray(32, 32 + b[6])) }, partBytes = b[4] === 2 ? 19 : 17; let pos = 96;
   for (let i = 0; i < b[5]; i++) {
-    if (pos + 18 > b.length - 4 || b[pos + 1] < 1 || b[pos + 1] > 16 || pos + 18 + b[pos + 1] * 17 > b.length - 4) throw new Error('Invalid song record.');
+    if (pos + 18 > b.length - 4 || b[pos + 1] < 1 || b[pos + 1] > 16 || pos + 18 + b[pos + 1] * partBytes > b.length - 4) throw new Error('Invalid song record.');
     const song = { id: b[pos], name: name(pos + 2), parts: [] };
-    for (let j = 0; j < b[pos + 1]; j++) song.parts.push({ name: name(pos + 18 + 17 * j), preset: b[pos + 34 + 17 * j] });
-    data.songs.push(song); pos += 18 + 17 * song.parts.length;
+    for (let j = 0; j < b[pos + 1]; j++) {
+      const at = pos + 18 + partBytes * j, scene = partBytes === 19 ? v.getUint16(at + 17, true) : SCENE_SAVED;
+      song.parts.push({ name: name(at), preset: b[at + 16], ...(scene === SCENE_SAVED ? {} : { scene }) });
+    }
+    data.songs.push(song); pos += 18 + partBytes * song.parts.length;
   }
   encodeSetlist(data); return data;
 }

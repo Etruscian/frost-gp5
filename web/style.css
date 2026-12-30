@@ -1508,6 +1508,23 @@ dialog p {
   display: block;
   margin-bottom: 8px;
 }
+.setlist-scene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.setlist-parts .setlist-scene select {
+  width: auto;
+  margin: 0;
+}
+.setlist-parts .setlist-scene .btn {
+  margin: 0;
+}
+.setlist-scene .btn[aria-pressed="false"] {
+  opacity: .45;
+  text-decoration: line-through;
+}
 .setlist-parts .btn,
 .setlist-order .btn {
   margin-right: 5px;
