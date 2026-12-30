@@ -110,6 +110,25 @@ class SetlistTests(unittest.TestCase):
         c=self.lib;self.scenes(None,0);self.assertEqual(c.ge_flash_save(0),1);self.settle()
         while not c.ge_set_count():c.ge_pump(1);c.ge_tick_draw()
         slot,turned=self.turn_a_knob();c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_value(slot,0)),((0,1,0),0,turned))
+    def test_songs_that_share_a_preset_change_without_a_load(self):
+        c=self.lib;self.data['songs'][0]['parts']=[{'name':'Intro','preset':0}];self.data['songs'][1]['parts']=[{'name':'Verse','preset':0,'scene':0}];self.install()
+        slot,turned=self.turn_a_knob();c.ge_turn(1);c.ge_foot();self.settle()
+        self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_value(slot,0)),((1,0,0),0,turned))
+    def test_blocks_switched_by_hand_follow_the_next_part(self):
+        c=self.lib;saved=c.ge_enabled_mask();self.scenes(0,None,0)
+        c.ge_midi(0xb,0xb0,106,63);self.settle();self.assertNotEqual(c.ge_enabled_mask(),0)
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),saved))
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,2,0),0))
+    def test_after_a_dsp_restart_the_next_part_is_loaded(self):
+        """The DSP may have lost the preset, so the same preset is no reason to skip the load."""
+        c=self.lib;self.scenes(None,0)
+        for restart,part,mask in ((c.ge_reconnect,1,0),(c.ge_dsp_reset,0,c.ge_enabled_mask())):
+            slot,turned=self.turn_a_knob();restart();self.settle();c.ge_foot();self.settle()
+            self.assertEqual((self.at(),c.ge_enabled_mask()),((0,part,0),mask));self.assertNotEqual(c.ge_value(slot,0),turned)
+    def test_invalid_scene_with_a_valid_crc_is_not_activated(self):
+        c=self.lib;self.scenes(0,None)
+        for scene,count in ((0x1ff,1),(0xffff,1),(0x200,0),(0xfffe,0)):
+            self.js(['setScene',scene]);self.settle();c.ge_reboot();self.settle();self.assertEqual(c.ge_set_count(),count,hex(scene));self.assertEqual(c.ge_paint(),0)
     def test_setlist_version_queries(self):
         self.install()
         self.assertEqual(self.host([0x7e,0x1b,2]),bytes([0x7e,0x1b,2]));self.assertEqual(self.host([0x7e,0x1b])[:4],bytes([0x7e,0x1b,1,1]))
@@ -239,6 +258,8 @@ class SetlistTests(unittest.TestCase):
         self.install();p=ROOT/'build/setlist-old-backup.frostbackup';self.js(['backup',str(p)])
         backup=json.loads(p.read_text());backup['files']=[f for f in backup['files'] if f['kind']!='glb'];p.write_text(json.dumps(backup),encoding='utf-8')
         self.js(['restore',str(p)]);self.assertEqual(self.js(['setGet'])[0],self.data)
+    def test_setlist_page_in_node(self):
+        subprocess.run(['node',str(ROOT/'tests/js/setlist_view.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
     def test_format_validation_in_node(self):
         subprocess.run(['node',str(ROOT/'tests/js/setlist.mjs')],cwd=ROOT,check=True,capture_output=True,text=True)
 

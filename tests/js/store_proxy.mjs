@@ -12,6 +12,7 @@ const files = new PedalFiles(ask), s = new Store(files, (await files.who()).stor
 for (const [op, ...a] of JSON.parse(process.argv[2])) {
   if (op === 'setGet') out.push(await new SetlistStore(s).read());
   else if (op === 'setDamage') { const d = await s.readGroup('glb', 0); d[64+97]=255; new DataView(d.buffer).setUint32(4028,crc32(d.subarray(64,4028)),true); await s.writeGroup('glb',0,d); out.push(true); }
+  else if (op === 'setScene') { const d = await s.readGroup('glb', 0), v = new DataView(d.buffer, d.byteOffset); v.setUint16(64 + 96 + 18 + 17, a[0], true); v.setUint32(4028, crc32(d.subarray(64, 4028)), true); await s.writeGroup('glb', 0, d); out.push(true); }   // first part of a version 2 setlist, unchecked
   else if (op === 'setPut') { const sets = new SetlistStore(s); await sets.read(); await sets.write(a[0]); out.push(true); }
   else if (op === 'irPut') out.push(await s.irPut(a[0], new Uint8Array(fs.readFileSync(a[1]))));
   else if (op === 'nativePut') { await s.nativePut('nam', a[0], a[1], new Uint8Array(a[2])); out.push(true); }   // a[2] zero bytes: a name to show, no sound
