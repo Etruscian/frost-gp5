@@ -1324,7 +1324,8 @@ go to the part's scene (or to their saved state, for a part without one). The pr
 loaded again if you changed, moved, added or removed an effect, or stored another sound in
 its place. A part with a different preset loads as before, with the usual short gap. To
 play a whole song without gaps, put its effects in one preset and give each part a scene.
-Saving the preset while a scene plays saves the blocks as they are at that moment.
+Going back to the part that plays, with CC 118 or in a song of one part, brings its scene
+back too. Saving the preset while a scene plays saves the blocks as they are at that moment.
 
 **Change the song.** Turn PARA, either way and round the ends. The screen shows the
 picked song with its place in the setlist and **TAP TO START**; the sound does not

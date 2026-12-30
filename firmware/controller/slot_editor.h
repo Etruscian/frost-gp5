@@ -1257,20 +1257,28 @@ static void scene_words(uint32_t *w,unsigned scene)
     if(store_ir_made<FROST_SLOT_COUNT)scene=(scene&~(1u<<store_ir_made))|((scene>>store_nam_slot)&1u)<<store_ir_made;
     for(k=0;k<FROST_SLOT_COUNT;++k)if(w[FROST_PW_TYPES+k]!=FROST_EMPTY)w[FROST_PW_ENABLED+k]=(scene>>k)&1u;
 }
-/* The scene of a part on the preset that already plays: only its blocks go on or off, so the sound never stops and
- * knobs turned since stay. 0 = the preset must be loaded: another one plays, or its stored sound or its blocks changed. */
-static int scene_switch(unsigned preset,unsigned scene)
+/* The blocks a part's scene has on, one bit per slot, when its preset already plays; FROST_SCENE_LOAD = the preset must be
+ * loaded: another one plays, or its stored sound or its blocks changed. */
+#define FROST_SCENE_LOAD 0xFFFFu
+static unsigned scene_mask(unsigned preset,unsigned scene)
 {
     uint8_t rec[FROST_PST_BYTES];uint32_t r=store_preset(preset);unsigned k,mask=0;
-    if(!r || preset!=current_preset || preset!=loaded_preset || preset_crc(preset)!=loaded_crc)return 0;
+    if(!r || preset!=current_preset || preset!=loaded_preset || preset_crc(preset)!=loaded_crc)return FROST_SCENE_LOAD;
     for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
-    if(!store_record_to_words(rec,load_words))return 0;
+    if(!store_record_to_words(rec,load_words))return FROST_SCENE_LOAD;
     scene_words(load_words,scene);
     for(k=0;k<FROST_SLOT_COUNT;++k){
-        if(editor.types[k]!=load_words[FROST_PW_TYPES+k] || editor.order[k]!=load_words[FROST_PW_ORDER+k])return 0;
+        if(editor.types[k]!=load_words[FROST_PW_TYPES+k] || editor.order[k]!=load_words[FROST_PW_ORDER+k])return FROST_SCENE_LOAD;
         if(load_words[FROST_PW_ENABLED+k])mask|=1u<<k;
     }
-    return editor_queue_mask(&editor,mask);
+    return mask;
+}
+/* The scene of a part on the preset that already plays: only its blocks go on or off, so the sound never stops and
+ * knobs turned since stay. 0 = the preset must be loaded. */
+static int scene_switch(unsigned preset,unsigned scene)
+{
+    unsigned mask=scene_mask(preset,scene);
+    return mask!=FROST_SCENE_LOAD && editor_queue_mask(&editor,mask);
 }
 static int flash_load_scene(unsigned preset,unsigned scene)
 {
@@ -1373,13 +1381,23 @@ static int setlist_start(unsigned order,unsigned part)
 /* This part is the one playing: loading it again would only cut the sound (a song of one part). */
 static int setlist_playing(unsigned order,unsigned part)
 {uint32_t p=setlist_part(order,part);return p && set_loaded && !set_pending && order==set_order && part==set_part && current_preset==FROST_FILE_AT(p)[16];}
+/* Back to the part that plays: its scene comes back if blocks were switched since, by hand or by loading the preset
+ * itself. The preset is not loaded, and nothing is sent when its blocks are right already. */
+static void setlist_scene_again(unsigned order,unsigned part)
+{
+    uint32_t p=setlist_part(order,part);unsigned k,mask,on=0;
+    fw_recall_finish();
+    if(!p || !fw_editor_ready() || (mask=scene_mask(FROST_FILE_AT(p)[16],setlist_scene_at(p)))==FROST_SCENE_LOAD)return;
+    for(k=0;k<FROST_SLOT_COUNT;++k)if(editor.types[k]!=FROST_EMPTY && editor.desired_enabled[k])on|=1u<<k;
+    if(on!=mask)(void)editor_queue_mask(&editor,mask);
+}
 static void setlist_step(int dir,int song_only)
 {
     unsigned o,p;
     setlist_refresh();o=set_order;p=set_part;
     if(!set_count || set_pending)return;
     if(set_loaded && !setlist_beside(&o,&p,dir,song_only,globals.set_loop==LOOP_SETLIST))return;
-    if(setlist_playing(o,p)){set_error=0;++generation;}else (void)setlist_start(o,p);
+    if(setlist_playing(o,p)){setlist_scene_again(o,p);set_error=0;++generation;}else (void)setlist_start(o,p);
 }
 /* PARA on the song card: pick a song, the sound stays; back on the playing song, nothing is picked. */
 static void setlist_pick(int detents)

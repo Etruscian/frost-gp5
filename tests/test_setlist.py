@@ -119,6 +119,17 @@ class SetlistTests(unittest.TestCase):
         c.ge_midi(0xb,0xb0,106,63);self.settle();self.assertNotEqual(c.ge_enabled_mask(),0)
         c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,1,0),saved))
         c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask()),((0,2,0),0))
+    def test_the_part_that_plays_gets_its_scene_back(self):
+        c=self.lib;saved=c.ge_enabled_mask();self.data['songs'][0]['parts']=[{'name':'All','preset':0,'scene':0}];self.data['songs'][1]['parts']=[{'name':'Saved','preset':0}];self.install()
+        slot,turned=self.turn_a_knob()
+        c.ge_midi(0xb,0xb0,106,63);self.settle();self.assertNotEqual(c.ge_enabled_mask(),0)
+        c.ge_foot();self.settle();self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_value(slot,0)),((0,0,0),0,turned))   # one part: back to itself
+        revision=c.ge_actual_revision();c.ge_foot();self.settle();self.cc(118,1);self.assertEqual(c.ge_actual_revision(),revision)   # right already: nothing is sent
+        for preset in (1,0):c.ge_midi(0xc,0xc0,preset,0);self.settle()                     # the preset itself: as saved, on the chain
+        self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_view()),((0,0,0),saved,0))
+        slot,turned=self.turn_a_knob();self.cc(118,1);self.assertEqual((self.at(),c.ge_enabled_mask(),c.ge_view(),c.ge_value(slot,0)),((0,0,0),0,15,turned))
+        self.cc(118,2);c.ge_midi(0xb,0xb0,106,0);self.settle();self.assertEqual(c.ge_enabled_mask(),0)
+        self.cc(118,2);self.assertEqual((self.at(),c.ge_enabled_mask()),((1,0,0),saved))    # a part without a scene: as saved
     def test_after_a_dsp_restart_the_next_part_is_loaded(self):
         """The DSP may have lost the preset, so the same preset is no reason to skip the load."""
         c=self.lib;self.scenes(None,0)
