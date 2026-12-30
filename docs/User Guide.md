@@ -954,6 +954,14 @@ fingers and pick and **10K** for the top. Each band is ±15 dB (0 = flat) and
 three mids are narrower than the other bands, so they stay apart. It needs no
 delay or modulation memory.
 
+**GREEN PI** (DISTORTION, GREEN PI FUZZ) is the green Russian Big Muff,
+modelled from its circuit: three transistor stages, two of them clipping, the
+tone network and the last transistor. **SUSTAIN**, **TONE** and **VOLUME** turn
+as on the pedal, from end to end: SUSTAIN 0 still drives a little, TONE 0 is
+the bass end, and VOLUME 100 is far louder than the guitar. It reacts to the
+level it gets, like the pedal, so a drive in front pushes it harder. BIG PI is
+the simpler and lighter relative, with a deeper mid scoop.
+
 ### Guitar pedals on bass (INSTR)
 
 Many guitar models have a last setting, **INSTR**, with two values. **GTR**

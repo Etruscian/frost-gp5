@@ -3,12 +3,15 @@ import fs from 'node:fs/promises';
 import { storedToHuman, storedValuesToHuman, STORED_TABLE, GATE_KNOB } from '../../web/stored_units.js?v=1.21.22';
 import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.22';
 const cat = JSON.parse(await fs.readFile(new URL('../../web/effects.json', import.meta.url), 'utf8'));
+// Effects newer than regular Frost's catalog are only in the 48 kHz one.
+const native = JSON.parse(await fs.readFile(new URL('../../web/effects-48k.json', import.meta.url), 'utf8'));
+cat.effects = { ...native.effects, ...cat.effects };
 const f = Math.fround;
 
 // Every effect type 0..83 is covered and agrees with the catalog exported from the firmware.
-assert.equal(STORED_TABLE.length, 117);
-assert.equal(Object.keys(cat.effects).length, 117);
-for (let t = 0; t < 117; t++) {
+assert.equal(STORED_TABLE.length, 118);
+assert.equal(Object.keys(cat.effects).length, 118);
+for (let t = 0; t < 118; t++) {
   const ps = cat.effects[t].params;
   assert.equal(STORED_TABLE[t].length, ps.length, `type ${t} parameter count`);
   ps.forEach((p, k) => assert.deepEqual(STORED_TABLE[t][k].slice(0, 3), [p.min, p.max, p.scale], `type ${t} param ${k}`));

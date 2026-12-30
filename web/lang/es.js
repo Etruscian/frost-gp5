@@ -1726,6 +1726,11 @@ export default {
     "The top: string zing, and hiss.": "Los agudos: el brillo de las cuerdas, y el soplido.",
     "Raise 50 and 120 a little and lower 400 for a deep, clean bass; raise 800 to cut through a band.": "Sube un poco 50 y 120 y baja 400 para un bajo profundo y limpio; sube 800 para cortar en la banda.",
     "A seven-band graphic EQ for bass with the GEB-7's bands, 50 Hz to 10 kHz, ±15 dB each, plus output level.": "Un ecualizador gráfico de siete bandas para bajo con las bandas del GEB-7, de 50 Hz a 10 kHz, ±15 dB cada una, más el nivel de salida.",
+    "The green Russian Big Muff, modelled from its circuit over the whole range of its knobs: thick lows and a milder mid scoop than BIG PI.": "El Big Muff ruso verde, modelado a partir de su circuito en todo el recorrido de sus controles: graves espesos y medios menos recortados que en BIG PI.",
+    "Gain into the two clipping stages. At 0 it still drives a little, as on the pedal.": "Ganancia hacia las dos etapas de recorte. En 0 todavía satura un poco, como en el pedal.",
+    "0 is the bass end, 100 the treble end, with the mids a little lower in between.": "0 es el extremo grave, 100 el agudo, con los medios algo más bajos entre ambos.",
+    "The output pot. 100 is far louder than the guitar; start around 40.": "El potenciómetro de salida. 100 suena mucho más fuerte que la guitarra; empieza cerca de 40.",
+    "SUSTAIN near 20 keeps notes apart in chords; raise it for long, thick leads.": "SUSTAIN cerca de 20 mantiene separadas las notas de los acordes; súbelo para solos largos y espesos.",
     // the editor's screen-reader labels and announcements (2026-12-21)
     "More controls": "Más controles",
     "Press to reconnect the GP-5": "Toca para reconectar la GP-5",

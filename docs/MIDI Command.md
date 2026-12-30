@@ -602,6 +602,7 @@ For example, DELAY **2 MIX** is the third control, so use the **Param 2** row.
 | SAW | **0 DIST** (0–100); **1 LOW** (0–100); **2 HIGH** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
 | FACE | **0 FUZZ** (0–100); **1 VOL** (0–100); **2 BIAS** (0–100); **3 INSTR** (GTR / BASS) |
 | BIG PI | **0 SUSTAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100); **3 INSTR** (GTR / BASS) |
+| GREEN PI | **0 SUSTAIN** (0–100); **1 TONE** (0–100); **2 VOLUME** (0–100) |
 | BLAST | **0 GAIN** (0–100); **1 BASS** (0–100); **2 TREBLE** (0–100); **3 LEVEL** (0–100); **4 MODE** (BOOST / I / II); **5 INSTR** (GTR / BASS) |
 | CLIPPER | **0 DRIVE** (0–100); **1 TONE** (0–100); **2 LEVEL** (0–100); **3 TYPE** (TANH / CLIP / HEAVY); **4 INSTR** (GTR / BASS) |
 | OCTAVIA | **0 DRIVE** (0–100); **1 OCTAVE** (0–100); **2 TONE** (0–100); **3 LEVEL** (0–100); **4 INSTR** (GTR / BASS) |
