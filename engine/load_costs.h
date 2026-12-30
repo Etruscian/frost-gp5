@@ -1,5 +1,7 @@
 /* DSP load of the experimental 48 kHz native NAM build, in cycles a block of 255,808. Included by engine/load_budget.h. */
-#define FROST_LOAD_BASE_CYCLES 45400u
+/* An empty chain on the pedal takes at most 30,300 with USB playback and recording; the rest is room for what the empty chain
+ * does not show, such as an output that clips. The limit below leaves another 44,800 free, for knob edits and route fades. */
+#define FROST_LOAD_BASE_CYCLES 33000u
 #define FROST_LOAD_BUDGET_DEFAULT 211000u   /* 48 kHz: 230,000 x 255,808 / 278,494 */
 static const uint32_t frost_load_cost[FROST_EFFECTS] FROST_XDATA={
      /* Measured on the pedal on 2026-12-24 (image 3f384c8c, efficiency rounds 1 to 3), plus 2 %: each effect between

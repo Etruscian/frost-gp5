@@ -130,7 +130,7 @@ class PresetClientTests(unittest.TestCase):
         def est(chain):   # a type, or (type, value of the parameter that sets its cost)
             pairs=[(b,255) if isinstance(b,int) else b for b in chain]+[(255,255)]*(L.N-len(chain))
             return c.ge_load_estimate_modes((ct.c_uint*L.N)(*[t for t,_ in pairs]),(ct.c_uint*L.N)(*[m for _,m in pairs]))
-        budget=c.ge_load_default();self.assertEqual((budget,est([])),(211000,45400))
+        budget=c.ge_load_default();self.assertEqual((budget,est([])),(211000,33000))
         self.assertLessEqual(est([30,45,3,20]),budget)
         self.assertGreater(est([33,28,13,49]),budget)
         for row in json.loads((ROOT/'presets/factory.json').read_text())['presets']:
