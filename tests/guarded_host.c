@@ -1,3 +1,4 @@
+#include <string.h>
 #include "chain_host.c"
 static unsigned amp_calls,amp_resets,fire_at=UINT32_MAX;
 static float guarded_amp(void *context,float x)
@@ -18,3 +19,12 @@ API unsigned guarded_transition(void)
  for(i=0;i<FROST_SLOT_COUNT;++i){types[i]=frost_default_type(i);order[i]=i;}order[0]=1;order[1]=0;
  return frost_chain_request_route(&state,types,order,3);}
 API unsigned guarded_position(void){return state.fade_position;}
+/* 1 when the combined check and copy does what its two separate loops did: find any invalid sample, copy valid blocks. */
+API unsigned guarded_copy_matches(const float *x,unsigned n)
+{
+    float copy[64];unsigned i,valid=1;
+    if(n>64u)return 0;
+    for(i=0;i<n;++i)if(!frost_signal_valid(x[i]))valid=0;
+    if(copy_valid(x,copy,n)!=valid)return 0;
+    return !valid || !n || !memcmp(copy,x,n*sizeof *x);
+}
