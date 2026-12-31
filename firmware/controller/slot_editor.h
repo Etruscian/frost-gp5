@@ -139,6 +139,13 @@ static unsigned loop_state,loop_pos,loop_info;static uint32_t loop_state_ms;
 static uint32_t para_down_ms,last_input_ms;
 static uint16_t recall_old_cabs[FROST_SLOT_COUNT];
 static unsigned recall_pending,recall_previous;
+/* The stored preset the DSP really plays, and the CRC of the record it came from (255 = none): current_preset is set
+ * before a load is done, and the website can write another sound in its place. */
+static unsigned loaded_preset=255u;static uint32_t loaded_crc,recall_crc;
+/* The scene it plays with (setlist.h), and the editor's count of chain changes when it was loaded or saved. */
+static unsigned loaded_scene=0xFFFFu,recall_scene=0xFFFFu;static uint32_t loaded_routes;
+static uint32_t preset_crc(unsigned preset)
+{uint32_t r=store_preset(preset);return r?files_word(r+FROST_PST_BYTES-4u):0;}
 static unsigned ctl_mask,recall_ctl_mask,ctl_pending;   /* ctl_pending: FOOT_CTL or FOOT_AB, a tap waiting for its release */
 static unsigned ab_preset=255u;   /* FOOT_AB: the preset before the current one, 255 none yet */
 static uint8_t ctl_types[FROST_SLOT_COUNT];
@@ -1187,7 +1194,7 @@ void fw_init(void)
     frost_line_control_init(&line_control);
 #endif
     globals_load();globals_apply_direct_monitor();globals_apply_bluetooth();setlist_init();global_client_init(&global_client,gp5_ms());globals_apply_backlight();
-    settings_menu=settings_pos=0;settings_row=settings_dirty=settings_confirm=para_down=para_long=last_preset_dirty=boot_load_done=0;current_preset=globals.last_preset;
+    settings_menu=settings_pos=0;settings_row=settings_dirty=settings_confirm=para_down=para_long=last_preset_dirty=boot_load_done=0;current_preset=globals.last_preset;loaded_preset=255;loaded_scene=FROST_SCENE_SAVED;
     ab_preset=globals.ab_preset;ctl_mask=recall_ctl_mask=ctl_pending=0;{unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=FROST_EMPTY;}
 #if FROST_SLOT_COUNT>6u
     save_held=save_writing=255;store_job.step=0;store_job_failed=0;files_writing=0;files_busy=FROST_FILES_SECTORS;
@@ -1214,7 +1221,7 @@ void fw_init(void)
 #endif
 }
 void fw_dsp_ready(void){
-    midi_init();
+    midi_init();loaded_preset=255;
 #ifdef FROST_DSP_USAGE
 frost_dsp_usage_init(&dsp_usage,gp5_ms());dsp_usage_dirty=0;dsp_usage_band=16;
 #endif
@@ -1292,11 +1299,11 @@ static void fw_recall_finish(void)
     unsigned i;if(!recall_pending){ctl_sync();return;}if(preset_client.state)return;
     if(preset_client.error){
         for(i=0;i<FROST_SLOT_COUNT;++i){ir_cabs[i]=recall_old_cabs[i];ir_file_client.held_cab[i]=64;}
-        current_preset=recall_previous;ir_file_client.next_check=0;
+        current_preset=recall_previous;loaded_preset=255;ir_file_client.next_check=0;
         for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.types[i]=editor.types[i];   /* keep the restored cabs */
     }else {
         if(old_left_out || old_was_fcm){popup_kind=5;popup_until=gp5_ms()+FROST_POPUP_MS;++generation;}
-        changed=0;ab_note(recall_previous);ctl_mask=recall_ctl_mask;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=editor.types[i];}
+        changed=0;loaded_preset=current_preset;loaded_crc=recall_crc;loaded_scene=recall_scene;loaded_routes=editor.routes;ab_note(recall_previous);ctl_mask=recall_ctl_mask;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=editor.types[i];}
     recall_pending=0;
     ctl_sync();
 }
@@ -1309,13 +1316,16 @@ __attribute__((unused)) static int fw_ram_save(unsigned profile)
 }
 /* Stored presets (preset_store.h): SAVE captures the compact body and writes
  * it to flash; LOAD uploads a stored record through the atomic recall. */
+static void scene_keep_out(unsigned preset);
 static int capture_client_store(unsigned preset,const uint32_t *words)
 {
     unsigned i,nam=0,ir=0;
     for(i=0;i<FROST_SLOT_COUNT;++i){if(words[FROST_PW_TYPES+i]==FROST_NAM)nam=ir_cabs[i];if(words[FROST_PW_TYPES+i]==FROST_IR)ir=ir_cabs[i];}
     store_write_cabs(words,nam,ir,store_ir_refs);
     ctl_sync();store_ctl_mask=ctl_mask;
+    scene_keep_out(preset);
     save_held=preset;                       /* save_service writes it */
+    loaded_preset=preset;loaded_crc=preset_crc(preset);loaded_routes=editor.routes;   /* what plays is this preset now; its new CRC follows below */
     {unsigned before=current_preset;current_preset=preset;ab_note(before);}
     if(globals.last_preset!=preset){globals.last_preset=preset;globals.ab_preset=ab_preset;last_preset_dirty=globals_save(gp5_ms())?0u:1u;}
     else last_preset_dirty=0; /* Explicit SAVE only; no duplicate global write. */
@@ -1344,12 +1354,15 @@ static int fw_flash_save(unsigned preset)
 static void save_service(uint32_t now)
 {
     store_job_tick();
-    if(store_job_failed==FROST_PST_FIRM){store_job_failed=0;save_writing=255;capture_client.error=1;capture_client.reason=CAPTURE_REASON_STORE;++generation;}
-    if(save_writing!=255u && (!store_job.step || store_job.step==STORE_FORGET)){save_writing=255;++generation;}   /* the new copy counts */
+    if(store_job_failed==FROST_PST_FIRM){store_job_failed=0;save_writing=loaded_preset=255;capture_client.error=1;capture_client.reason=CAPTURE_REASON_STORE;++generation;}
+    if(save_writing!=255u && (!store_job.step || store_job.step==STORE_FORGET)){   /* the new copy counts */
+        if(save_writing==loaded_preset)loaded_crc=preset_crc(loaded_preset);
+        save_writing=255;++generation;
+    }
     if(save_held!=255u && !store_job.step && !(files_host_written && (uint32_t)(now-files_host_write_ms)<FROST_STORE_GUARD_MS)){
         unsigned preset=save_held;save_held=255;
         if(store_save_preset(preset,capture_client.words,now))save_writing=preset;
-        else{capture_client.error=1;capture_client.reason=CAPTURE_REASON_STORE;store_save_label[0]=0;}
+        else{loaded_preset=255;capture_client.error=1;capture_client.reason=CAPTURE_REASON_STORE;store_save_label[0]=0;}
         ++generation;
     }
     if(save_held==255u)globals_service(now);
@@ -1367,7 +1380,61 @@ static void empty_record(uint8_t *rec)
     rec[2]=FROST_PST_VERSION;rec[3]=FROST_PST_VERSION>=2u?FROST_SLOT_COUNT:0;
     for(i=0;i<FROST_SLOT_COUNT;++i){rec[21+i]=(uint8_t)i;rec[32+store_rec_stride(rec)*i]=FROST_EMPTY;}
 }
-static int fw_flash_load(unsigned preset)
+/* The words of a stored preset with a part's scene (setlist.h): its bits say which slots are on. A cabinet made for an
+ * old NAM block (store_ir_made) goes with that block. */
+static void scene_words(uint32_t *w,unsigned scene)
+{
+    unsigned k;if(scene==FROST_SCENE_SAVED)return;
+    if(store_ir_made<FROST_SLOT_COUNT)scene=(scene&~(1u<<store_ir_made))|((scene>>store_nam_slot)&1u)<<store_ir_made;
+    for(k=0;k<FROST_SLOT_COUNT;++k)if(w[FROST_PW_TYPES+k]!=FROST_EMPTY)w[FROST_PW_ENABLED+k]=(scene>>k)&1u;
+}
+/* SAVE while a scene plays: what the scene switched stays out of the preset, so parts that play it as saved do not
+ * change. Blocks switched by hand since, and new effects, are saved as heard; so is everything in another place. */
+static void scene_keep_out(unsigned preset)
+{
+    uint8_t rec[FROST_PST_BYTES];uint32_t *w=capture_client.words,r=store_preset(preset);unsigned k,saved=0;
+    if(loaded_scene==FROST_SCENE_SAVED)return;
+    if(!r || preset!=current_preset){loaded_scene=FROST_SCENE_SAVED;return;}
+    for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
+    if(!store_record_to_words(rec,load_words))return;
+    for(k=0;k<FROST_SLOT_COUNT;++k)if(load_words[FROST_PW_ENABLED+k])saved|=1u<<k;
+    scene_words(load_words,loaded_scene);
+    for(k=0;k<FROST_SLOT_COUNT;++k)if(w[FROST_PW_TYPES+k]!=FROST_EMPTY && w[FROST_PW_TYPES+k]==load_words[FROST_PW_TYPES+k] &&
+        w[FROST_PW_ENABLED+k]==load_words[FROST_PW_ENABLED+k])w[FROST_PW_ENABLED+k]=(saved>>k)&1u;
+}
+/* The cabinet of a block, or the capture of a NAM block, is still the one of the preset in load_words. */
+static int scene_same_file(unsigned k)
+{
+    unsigned type=load_words[FROST_PW_TYPES+k];
+    if(type==FROST_IR)return ir_cabs[k]==store_ir_cab;
+    return type!=FROST_NAM || (ir_cabs[k]==store_nam_cab && editor.desired[k][0]==load_words[FROST_PW_PARAMS+3u*k]);
+}
+/* The blocks a part's scene has on, one bit per slot, when its preset already plays; FROST_SCENE_LOAD = the preset must be
+ * loaded: another one plays, its stored sound changed, or an effect, cabinet or capture was changed by hand. */
+#define FROST_SCENE_LOAD 0xFFFFu
+static unsigned scene_mask(unsigned preset,unsigned scene)
+{
+    uint8_t rec[FROST_PST_BYTES];uint32_t r=store_preset(preset);unsigned k,mask=0;
+    fw_recall_finish();   /* a load that has just come in counts first */
+    if(!r || recall_pending || preset!=current_preset || preset!=loaded_preset || editor.routes!=loaded_routes || preset_crc(preset)!=loaded_crc)return FROST_SCENE_LOAD;
+    for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
+    if(!store_record_to_words(rec,load_words))return FROST_SCENE_LOAD;
+    scene_words(load_words,scene);
+    for(k=0;k<FROST_SLOT_COUNT;++k){
+        if(editor.types[k]!=load_words[FROST_PW_TYPES+k] || editor.order[k]!=load_words[FROST_PW_ORDER+k] || !scene_same_file(k))return FROST_SCENE_LOAD;
+        if(load_words[FROST_PW_ENABLED+k])mask|=1u<<k;
+    }
+    return mask;
+}
+/* The scene of a part on the preset that already plays: only its blocks go on or off, so the sound never stops and
+ * knobs turned since stay. 0 = the preset must be loaded. */
+static int scene_switch(unsigned preset,unsigned scene)
+{
+    unsigned mask=scene_mask(preset,scene);
+    if(mask==FROST_SCENE_LOAD || !editor_queue_mask(&editor,mask))return 0;
+    loaded_scene=scene;return 1;
+}
+static int flash_load_scene(unsigned preset,unsigned scene)
 {
     uint8_t rec[FROST_PST_BYTES];uint32_t r=store_preset(preset);unsigned k,retain_ir=0,reuse_ir=0,custom_ir=0;
     fw_recall_finish();
@@ -1375,6 +1442,7 @@ static int fw_flash_load(unsigned preset)
     if(preset==save_held || preset==save_writing)return 0;     /* its new sound is not in the flash yet */
     if(!r)empty_record(rec);else for(k=0;k<FROST_PST_BYTES;++k)rec[k]=FROST_FILE_AT(r)[k];
     if(!store_record_to_words(rec,load_words))return 0;
+    scene_words(load_words,scene);
     for(k=0;k<FROST_SLOT_COUNT;++k)if(load_words[FROST_PW_TYPES+k]==FROST_IR){
         unsigned ref=store_ir_cab-1u;
         if(store_ir_cab){
@@ -1390,7 +1458,7 @@ static int fw_flash_load(unsigned preset)
     old_left_out=store_left_out;old_was_fcm=store_was_fcm;
     if(!preset_client_start_quick_assets(&preset_client,&editor,load_words,editor.revision,retain_ir))return 0;
     recall_ctl_mask=store_rec_ctl(rec)&((1u<<FROST_SLOT_COUNT)-1u);if(store_ir_made<FROST_SLOT_COUNT && (recall_ctl_mask>>store_nam_slot)&1u)recall_ctl_mask|=1u<<store_ir_made;   /* one switch had both */
-    recall_pending=1;recall_previous=current_preset;for(k=0;k<FROST_SLOT_COUNT;++k)recall_old_cabs[k]=ir_cabs[k];
+    recall_pending=1;recall_crc=preset_crc(preset);recall_scene=scene;recall_previous=current_preset;for(k=0;k<FROST_SLOT_COUNT;++k)recall_old_cabs[k]=ir_cabs[k];
     for(k=0;k<FROST_SLOT_COUNT;++k){
         ir_cabs[k]=(uint16_t)(load_words[FROST_PW_TYPES+k]==FROST_IR?store_ir_cab:load_words[FROST_PW_TYPES+k]==FROST_NAM?store_nam_cab:0u);
         ir_file_client.types[k]=load_words[FROST_PW_TYPES+k];
@@ -1403,6 +1471,7 @@ static int fw_flash_load(unsigned preset)
     if(current_preset!=preset){current_preset=preset;last_preset_dirty=1;}
     return 1;
 }
+static int fw_flash_load(unsigned preset){return flash_load_scene(preset,FROST_SCENE_SAVED);}
 /* Power-cycle memory (beta.11): the preset you land on is the boot preset.
  * A settings write erases controller flash and pauses the IR link, so the
  * cabinet IR drops out while it runs. The write waits until the preset has
@@ -1451,25 +1520,40 @@ static void last_preset_service(uint32_t now)
 #define FROST_EXPRESSION_REST_MS 60u
 static unsigned expr_want=255u,expr_awaiting,vol_sent=127u,vol_sending;static uint32_t expr_next_ms;
 #include "midi_control.h"
-/* Setlist selection only commits after the preset/asset clients settle. */
+/* In a setlist with scenes, a part of the preset that plays is only a scene change, done at once. Any other part is
+ * loaded, and only commits after the preset/asset clients settle. */
 static int setlist_start(unsigned order,unsigned part)
 {
-    uint32_t p;setlist_refresh();p=setlist_part(order,part);
+    uint32_t p;unsigned preset,scene;setlist_refresh();p=setlist_part(order,part);
     if(!p || !fw_editor_ready() || !editor_editable(&editor) || set_pending)return 0;
-    if(!store_preset(FROST_FILE_AT(p)[16])){set_error=1;++generation;return 0;}
-    if(!fw_flash_load(FROST_FILE_AT(p)[16]))return 0;
+    preset=FROST_FILE_AT(p)[16];scene=setlist_scene_at(p);
+    if(!store_preset(preset)){set_error=1;++generation;return 0;}
+    if(setlist_has_scenes() && scene_switch(preset,scene)){set_order=order;set_part=part;set_loaded=1;set_error=0;++generation;return 1;}
+    if(!flash_load_scene(preset,scene))return 0;
     set_prev_order=set_order;set_prev_part=set_part;set_order=order;set_part=part;set_pending=1;set_error=0;++generation;return 1;
 }
 /* This part is the one playing: loading it again would only cut the sound (a song of one part). */
 static int setlist_playing(unsigned order,unsigned part)
 {uint32_t p=setlist_part(order,part);return p && set_loaded && !set_pending && order==set_order && part==set_part && current_preset==FROST_FILE_AT(p)[16];}
+/* Back to the part that plays: its scene comes back if blocks were switched since, by hand or by loading the preset
+ * itself, and nothing is sent when its blocks are right already. 0 = the preset must be loaded, as for another part
+ * (scene_mask). Without scenes the part that plays is left alone. */
+static int setlist_scene_again(unsigned order,unsigned part)
+{
+    uint32_t p=setlist_part(order,part);unsigned k,mask,on=0;
+    if(!p || !setlist_has_scenes() || !fw_editor_ready())return 1;
+    if((mask=scene_mask(FROST_FILE_AT(p)[16],setlist_scene_at(p)))==FROST_SCENE_LOAD)return 0;
+    for(k=0;k<FROST_SLOT_COUNT;++k)if(editor.types[k]!=FROST_EMPTY && editor.desired_enabled[k])on|=1u<<k;
+    if(on==mask || editor_queue_mask(&editor,mask))loaded_scene=setlist_scene_at(p);
+    return 1;
+}
 static void setlist_step(int dir,int song_only)
 {
     unsigned o,p;
     setlist_refresh();o=set_order;p=set_part;
     if(!set_count || set_pending)return;
     if(set_loaded && !setlist_beside(&o,&p,dir,song_only,globals.set_loop==LOOP_SETLIST))return;
-    if(setlist_playing(o,p)){set_error=0;++generation;}else (void)setlist_start(o,p);
+    if(setlist_playing(o,p) && setlist_scene_again(o,p)){set_error=0;++generation;}else (void)setlist_start(o,p);
 }
 /* PARA on the song card: pick a song, the sound stays; back on the playing song, nothing is picked. */
 static void setlist_pick(int detents)
@@ -1507,7 +1591,7 @@ static void preset_label(unsigned i,char out[24])
 __attribute__((unused)) static int fw_preset_start(unsigned profile)
 {
     if(capture_client.state || !preset_client_start(&preset_client,&editor,profile))return 0;
-    capture_client.error=0;return 1;
+    loaded_preset=255;capture_client.error=0;return 1;
 }
 unsigned fw_editor_request(uint8_t *p)
 {
@@ -1621,6 +1705,9 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
             reply[6]=(uint8_t)preset_client.error;reply[7]=(uint8_t)midi_bypass;reply[8]=(uint8_t)midi_volume;reply[9]=(uint8_t)fw_editor_ready();return 10;
         }
         return 3;
+    }
+    if(bytes==3u && request[0]==0x7e && request[1]==0x1b && request[2]==FROST_SET_VERSION && max>=3u){   /* can this firmware play setlist version 2? */
+        reply[0]=0x7e;reply[1]=0x1b;reply[2]=FROST_SET_VERSION;return 3;
     }
     if(bytes==2u && request[0]==0x7e && request[1]==0x1b && max>=8u){
         setlist_refresh();reply[0]=0x7e;reply[1]=0x1b;reply[2]=1;reply[3]=1;

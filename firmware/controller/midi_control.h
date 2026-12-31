@@ -319,6 +319,7 @@ static void fsw_midi(unsigned cc,unsigned value,uint32_t now)
  * step after power-on starts the first song. */
 static int setlist_start(unsigned order,unsigned part);
 static int setlist_playing(unsigned order,unsigned part);
+static int setlist_scene_again(unsigned order,unsigned part);
 static void midi_setlist(unsigned cc,unsigned value)
 {
     unsigned o,p;
@@ -339,7 +340,7 @@ static void midi_setlist_service(void)
     set_want_order=255u;setlist_unpick();
     if(is_home_view(view) && view!=SETLIST_HOME){if(view==CHAIN || view==STOMP)list_base=view;view=SETLIST_HOME;}
     ++generation;
-    if(setlist_playing(o,p))return;
+    if(setlist_playing(o,p) && setlist_scene_again(o,p))return;
     if(setlist_start(o,p))midi_tempo_pending=midi_clock_enabled && midi_tempo;
 }
 static void midi_service(void)

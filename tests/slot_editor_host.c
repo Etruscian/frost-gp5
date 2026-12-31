@@ -343,6 +343,7 @@ API int ge_state_fresh(unsigned slot)
 {FrostInstance copy=frost_chain.slots[slot];if(frost_type_workspace(copy.type)!=FROST_WORKSPACE_NONE)return -1;frost_instance_reset_history(&copy);return memcmp(&copy.state,&frost_chain.slots[slot].state,sizeof copy.state)==0;}
 API unsigned ge_out_peak(unsigned blocks){int32_t x[64]={0},l[64],r[64];unsigned k,pk=0;while(blocks--){fw_process(x,l,r);for(k=0;k<64;++k){unsigned a=(unsigned)(l[k]<0?-l[k]:l[k]);if(a>pk)pk=a;}}return pk;}
 
+API unsigned ge_enabled_mask(void){unsigned i,m=0;for(i=0;i<FROST_SLOT_COUNT;++i)if(editor.enabled[i])m|=1u<<i;return m;}   /* confirmed by the DSP */
 API unsigned ge_set_order(void){return set_order;}
 API unsigned ge_set_part(void){return set_part;}
 API unsigned ge_set_count(void){setlist_refresh();return set_count;}

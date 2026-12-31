@@ -55,6 +55,7 @@ typedef struct {
     unsigned refusals;   /* 32i: chains refused for memory/DSP load (popup trigger); survives reconnect */
     unsigned clash;      /* error 6: the type of the block that holds the memory the new block needs (the popup names it) */
     uint32_t route_revision;
+    uint32_t routes;     /* chains asked for so far: an effect changed, moved, added or removed by hand */
 } FrostEditor;
 static uint32_t editor_bits(float value){union {float f;uint32_t u;} v;v.f=value;return v.u;}
 static float editor_float(uint32_t bits){union {float f;uint32_t u;} v;v.u=bits;return v.f;}
@@ -182,7 +183,7 @@ static int editor_queue_route(FrostEditor *e,const uint8_t *types,const uint8_t 
         e->route_types[i]=types[i];e->route_order[i]=paired[i];
         e->basis_types[i]=e->types[i];e->basis_order[i]=e->order[i];
     }
-    e->route_pre=pre;e->basis_pre=e->pre;e->route_state=1;e->error=0;return 1;
+    e->route_pre=pre;e->basis_pre=e->pre;e->route_state=1;e->error=0;++e->routes;return 1;
 }
 static int editor_queue_mask(FrostEditor *e,unsigned mask)
 {

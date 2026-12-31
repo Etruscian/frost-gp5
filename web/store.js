@@ -8,8 +8,9 @@
 // Legacy single amp-NN files (Frost 31s/31t3) are migrated into the groups.
 //   storage 5, the experimental 48 kHz firmware with native NAM: the files of storage 4, presets saved there as record
 //   version 4, and NAM captures in a store of their own (native/files.js). It has no use for the amp-* files.
-import { FILES, crc32, fileHeader, parseHeader, recordLabel, checkRecord } from './pedal.js?v=1.21.24';
-import { CaptureFiles, CAPTURES, KINDS, cleanName } from './native/files.js?v=1.21.24';
+import { FILES, crc32, fileHeader, parseHeader, recordLabel, checkRecord } from './pedal.js?v=1.21.25';
+import { CaptureFiles, CAPTURES, KINDS, cleanName } from './native/files.js?v=1.21.25';
+import { withoutScenes } from './setlist.js?v=1.21.25';
 
 export const GROUPS = {
   amp: { firm: 0x4d434646, prefix: 'amp-', files: 7, slots: 10, size: 400 },
@@ -272,13 +273,21 @@ export class Store {
   }
   /** For lists and backups: a damaged group is left out and named in `damaged`, the others are still shown. */
   async listGroup(kind, g, files) { try { return await this.readGroup(kind, g, files); } catch (e) { if (e.damaged) return null; throw e; } }
+  /** Can the firmware play setlist version 2, with a scene for each part (setlist.js)? */
+  async canScenes() {
+    for (let i = 0; i < 2; i++) { const r = await this.f.ask([0x7e, 0x1b, 2]); if (r) return r.length === 3 && r[2] === 2; }   // no answer: older firmware, or one lost reply
+    return false;
+  }
+  /** Refuse a setlist this firmware cannot play. */
+  async checkSetlist(group) {
+    const r = await this.f.ask([0x7e, 0x1b]);
+    if (!r || r.length !== 8 || r[2] !== 1 || r[3] !== 1) throw new Error('Setlists need Frost 31z6 or later. Update the firmware first.');
+    if (group?.[64 + 4] === 2 && !await this.canScenes()) throw new Error('This firmware cannot play scenes in song parts. Update the firmware, or set every part to its preset as saved.');
+  }
   /** Write data as the new copy of kind/g; null or all-zero data removes the group file. */
   async writeGroup(kind, g, data, say = () => {}, expected, beforeWrite = null) {
     const G = this.group(kind);
-    if (kind === 'glb') {
-      const r = await this.f.ask([0x7e, 0x1b]);
-      if (!r || r.length !== 8 || r[2] !== 1 || r[3] !== 1) throw new Error('Setlists need Frost 31z6 or later. Update the firmware first.');
-    }
+    if (kind === 'glb') await this.checkSetlist(data);
     // Establish the controller SAVE guard before choosing its spare sector.
     await this.f.changed();
     const name = G.prefix + String(g).padStart(G.digits || 1, '0'), files = await this.scan();
@@ -543,6 +552,7 @@ export class Store {
     }
     return JSON.stringify({ format: 'frost-backup', version: 1, storage: this.layout.storage, created: new Date().toISOString(), files: out }, null, 1);
   }
+  /** -> { scenes: false } when the setlist lost its scenes, because this firmware cannot play them. */
   async restore(text, say = () => {}) {
     const j = JSON.parse(text); if (j.format !== 'frost-backup' || j.version !== 1) throw new Error('not a Frost backup file');
     const want = {}, source = storageLayout(j.storage || 2), presets = [], own = {};
@@ -567,7 +577,9 @@ export class Store {
         want['pst' + g].set(convertPreset(r, this.slots, this.layout.storage >= 4 ? 10 : 8, this.native), (i % P.slots) * P.size);
       });
     }
-    if (want.glb0) { const r = await this.f.ask([0x7e, 0x1b]); if (!r || r.length !== 8 || r[2] !== 1) throw new Error('This backup needs Frost 31z6 or later.'); }
+    let scenes = true;
+    if (want.glb0?.[64 + 4] === 2 && !await this.canScenes()) { want.glb0 = withoutScenes(want.glb0); scenes = false; }
+    if (want.glb0) await this.checkSetlist(want.glb0);
     if (this.native && source.storage >= 5) {   // a backup of regular Frost holds no captures: those on the pedal stay
       const held = await this.nativeFiles(true);
       if (this.fileAccess) for (let n = 1; n <= CAPTURES; n++) {
@@ -579,5 +591,6 @@ export class Store {
     await this.migrate();
     // Older backups had no global group: preserve settings/setlists in that case.
     for (const kind of Object.keys(GROUPS)) for (let g = 0; g < this.group(kind).files; g++) { if ((kind === 'glb' && !want.glb0) || (this.native && kind === 'amp')) continue; say(`restoring ${this.group(kind).prefix}${g}`); await this.writeGroup(kind, g, want[kind + g] || null); }
+    return { scenes };
   }
 }
