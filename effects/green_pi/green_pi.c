@@ -12,6 +12,7 @@
  * solution is one table, gp_diode. When the collector would pass its resting distance to the supply or to ground, the
  * transistor no longer amplifies: the collector stays there and the feedback parts see only the base's resistors. */
 #define GP_FS2 (2.0f*FROST_FS)
+#define GP_VOLTS 2.5f                 /* volts from the guitar for an input of 1.0 */
 #define GP_POT 100e3f
 #define GP_RC 12e3f
 #define GP_GM (1.0f/465.0f)          /* 390 ohm and the emitter's own 26 mV / 0.35 mA */
@@ -123,7 +124,7 @@ FROST_HOT FROST_NOINLINE FROST_OVL(greenpi) void frost_greenpi_block(void *state
         gp_coef(&c2,source2,GP_RC,1.0f/10e3f,1.0f);
         gp_coef(&c3,10e3f,gp_par(GP_RC,GP_ZT),0.0f,1.0f);
         for(i=0;i<n;++i){
-            float h[2],a=gp_first(&z.stage[0],&c1,x[i],z.stage[0].over)-z.end.pot;
+            float h[2],a=gp_first(&z.stage[0],&c1,GP_VOLTS*x[i],z.stage[0].over)-z.end.pot;
             z.end.pot+=a*pot_a+z.stage[0].over*pot_d;
             a*=wiper;
             h[0]=0.5625f*(z.rate.up[0]+z.rate.up[1])-0.0625f*(a+z.rate.up[2]);h[1]=z.rate.up[0];

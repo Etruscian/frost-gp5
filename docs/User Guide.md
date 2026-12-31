@@ -958,8 +958,10 @@ delay or modulation memory.
 modelled from its circuit: three transistor stages, two of them clipping, the
 tone network and the last transistor. **SUSTAIN**, **TONE** and **VOLUME** turn
 as on the pedal, from end to end: SUSTAIN 0 still drives a little, TONE 0 is
-the bass end, and VOLUME 100 is far louder than the guitar. It reacts to the
-level it gets, like the pedal, so a drive in front pushes it harder. BIG PI is
+the bass end, and VOLUME 100 is far louder than the guitar. It was
+checked against a recording of a real pedal: with INPUT at +0 dB, 12 o'clock on
+the pedal is 50 here. It reacts to the level it gets, like the pedal, so a drive
+in front pushes it harder. BIG PI is
 the simpler and lighter relative, with a deeper mid scoop.
 
 ### Guitar pedals on bass (INSTR)
