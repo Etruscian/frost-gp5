@@ -1369,7 +1369,7 @@ and exits.
 | AUDIO | **OUTPUT** (output level) | 0–100%, default 100% | Scale overall output |
 | AUDIO | **MODE** (output mode) | MONO (default), STEREO, BALANCED | MONO sends the same signal to both outputs. STEREO lets stereo effects (PING) spread across the left and right outputs; everything else stays mono. BALANCED is a mono balanced line: the left output carries the signal and the right output the same signal inverted, for a TRS cable into a balanced input (tip minus ring then gives twice the signal) — not for a stereo amp setup |
 | AUDIO | **CAB OVR** (cab override) | OFF (default), ON | ON bypasses IR blocks globally without changing presets |
-| AUDIO | **PLAY INTO** | PA (default), AMP | What the GP-5 is plugged into. PA: everything plays. AMP: for the input of a real amp; every NAM and IR block is bypassed in every preset, without changing presets. PA and AMP each keep their own **OUTPUT** level; until you set the one for AMP, it is the same as for PA |
+| AUDIO | **NAM OVR** (NAM override) | OFF (default), ON | ON bypasses NAM blocks globally without changing presets. To play into a real amp, set **CAB OVR** to ON too |
 | AUDIO → GLOBAL EQ | **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB, default +0 dB | Three-band output EQ; 0 dB is flat |
 | AUDIO | **MONITOR** (direct monitoring) | ON (default), OFF | ON (default) mixes the chain with USB playback; OFF hears USB playback alone. Recording is unchanged; without USB playback, direct sound remains audible |
 | AUDIO | **REC** (USB recording) | STEREO (default), WET+DRY | What the computer records. STEREO: the pedal's output (in BALANCED, the mono signal on both channels). WET+DRY: left the effects in mono, right the dry guitar before INPUT and the effects |

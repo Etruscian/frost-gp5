@@ -236,10 +236,13 @@ extern FrostBlockFn frost_ovl_block[FROST_EFFECT_CAPACITY];
 float frost_ovl_call(void *state,float x,const float *p,unsigned type);
 #endif
 const FrostEffect *frost_effect_find(unsigned type);
-/* Stage 2b Cabinet Override (see frost_chain_request_ir_bypass). */
+/* Stage 2b Cabinet Override and NAM Override (see frost_chain_request_ir_bypass): the two effect types that pass their
+ * input, a byte each, or 0 for none. One type alone fills both bytes. */
 extern unsigned frost_ir_bypass;
-/* Whether a block of this type passes its input: an IR block at 1 and 2, a NAM block too at 2 (PLAY INTO AMP). */
-#define FROST_TYPE_BYPASSED(type) (frost_ir_bypass && ((type)==FROST_IR || ((type)==FROST_NAM && frost_ir_bypass>1u)))
+#define FROST_BYPASS_TYPES(a,b) ((unsigned)(a)|(unsigned)(b)<<8)
+#define FROST_TYPE_BYPASSED(type) (frost_ir_bypass && ((type)==(frost_ir_bypass&255u) || (type)==frost_ir_bypass>>8))
+/* As in firmware/protocol/global_wire.h: bit 0 the IR blocks, bit 1 the NAM blocks. */
+static inline unsigned frost_bypass_bits(unsigned types){return !types?0u:((types&255u)==FROST_IR?1u:0u)|(types>>8==FROST_NAM?2u:0u);}
 void frost_instance_init(FrostInstance *s, unsigned type, FrostIR *ir_workspace);
 /* Workspace type must match effect; IR compatibility initializer above stays. */
 void frost_instance_init_workspace(FrostInstance *s,unsigned type,void *workspace);

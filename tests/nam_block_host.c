@@ -10,7 +10,7 @@ API int nb_set(unsigned p,float v){const FrostParameter *q=&frost_effect_find(FR
 /* Whole blocks in place: samples before the first one the chain would refuse. */
 API unsigned nb_run(float *x,unsigned blocks){unsigned b,n;for(b=0;b<blocks;++b){n=frost_instance_process(&nb,x+64u*b,64u);if(n!=64u)return 64u*b+n;}return 64u*blocks;}
 API float nb_kept(void){float v=0.0f;unsigned i;for(i=0;i<2u;++i)v+=nb.state.nam.tone[i]*nb.state.nam.tone[i];for(i=0;i<FROST_IR_CUT_STATE;++i)v+=nb.state.nam.cut[i]*nb.state.nam.cut[i];return v;}
-API void nb_play_into_amp(unsigned on){frost_ir_bypass=on?2u:0u;}
+API void nb_nam_override(unsigned on){frost_ir_bypass=on?FROST_BYPASS_TYPES(FROST_NAM,FROST_NAM):0u;}
 API void nb_on(unsigned on){nb.wet_target=(float)(on!=0u);}
 /* The NAM, and what an IR block right after it hears. */
 API unsigned nb_pair(float *x,float *ir,unsigned blocks)

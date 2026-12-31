@@ -64,13 +64,13 @@ class NamBlockTests(unittest.TestCase):
         chain,ir=self.pair(x);self.close(chain,[v*.125 for v in x]);self.close(ir,chain,1e-9)
         self.c.nb_on(0);self.settle();chain,ir=self.pair(x);self.close(chain,x,1e-4);self.close(ir,[v*.5 for v in x],1e-6)
         self.c.nb_on(1);self.settle();chain,ir=self.pair(x);self.close(chain,[v*.125 for v in x],1e-4);self.close(ir,chain,1e-9)
-    def test_playing_into_an_amp_passes_the_input(self):
-        """PLAY INTO AMP: the block's gain, level, tone and capture are all out, on or off and while a knob moves."""
-        x=self.noise();self.start(1,.5,GAIN=6.0,LEVEL=80.0,BASS=6.0,VOL=30.0);self.addCleanup(self.c.nb_play_into_amp,0)
-        played=self.run_block(x);self.c.nb_play_into_amp(1);self.assertEqual(self.run_block(x),list((ct.c_float*len(x))(*x)))
+    def test_nam_override_passes_the_input(self):
+        """NAM OVERRIDE: the block's gain, level, tone and capture are all out, on or off and while a knob moves."""
+        x=self.noise();self.start(1,.5,GAIN=6.0,LEVEL=80.0,BASS=6.0,VOL=30.0);self.addCleanup(self.c.nb_nam_override,0)
+        played=self.run_block(x);self.c.nb_nam_override(1);self.assertEqual(self.run_block(x),list((ct.c_float*len(x))(*x)))
         for change in (lambda:self.c.nb_set(LEVEL,20.0),lambda:self.c.nb_on(0),lambda:self.c.nb_on(1)):
             change();self.close(self.run_block(x),x,1e-7)
-        self.c.nb_set(LEVEL,80.0);self.settle();self.c.nb_play_into_amp(0);self.settle();self.close(self.run_block(x),played,1e-3)
+        self.c.nb_set(LEVEL,80.0);self.settle();self.c.nb_nam_override(0);self.settle();self.close(self.run_block(x),played,1e-3)
     def test_switching_the_nam_does_not_click_in_the_ir_block(self):
         x=[.1*math.sin(2*math.pi*200*i/48000) for i in range(64*75)];step=.1*2*math.pi*200/48000
         self.start(0,1.0,LEVEL=60.0,BASS=6.0);last=None

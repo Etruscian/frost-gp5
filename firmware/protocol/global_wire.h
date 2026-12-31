@@ -3,16 +3,15 @@
 #include "slot_wire.h"
 /* Global audio settings, controller -> DSP (stage 2b, docs/User%20Guide.md).
  * Request (28 bytes) [u16 cmd][u16 len] version 1, token, op (GET 0 / SET 1),
- * input gain in tenths of a dB (-200..200, signed), cabinet override (FROST_CAB_*),
- * output flags: bit 0 stereo, bit 1 volatile global processing bypass,
+ * input gain in tenths of a dB (-200..200, signed), blocks left out
+ * (FROST_CAB_OFF | FROST_NAM_OFF), output flags: bit 0 stereo, bit 1 volatile global processing bypass,
  * bit 2 balanced mono output (right output is the mono signal inverted;
  * bit 0 stays 0 then, so the chain runs mono), bit 3 USB recording WET+DRY
  * (left = the effects in mono, right = the guitar before INPUT and the effects).
- * Reply (32 bytes): version, token, status, input gain (tenths of dB), cabinet
- * override in effect (FROST_CAB_*), output mode, override change pending (0/1).
- * Cabinet override bypasses every IR block, and at 2 every NAM block too (PLAY
- * INTO AMP: a real amp takes their place), through the chain's silent route
- * fade; a SET while a route change runs answers BUSY (retry later). Output
+ * Reply (32 bytes): version, token, status, input gain (tenths of dB), blocks
+ * left out now, output mode, change of them pending (0/1).
+ * Cabinet override bypasses every IR block and NAM override every NAM
+ * block, through the chain's silent route fade; a SET while a route change runs answers BUSY (retry later). Output
  * mode is stored and reported; every effect is mono today, so mono and stereo
  * output the same signal on both outputs. */
 /* Independent global output EQ: same 28/32-byte frame sizes. Request v1,
@@ -31,5 +30,5 @@
 #define FROST_GLOBAL_USB_DRY 8u
 #define FROST_GLOBAL_FLAGS 15u
 enum { FROST_GLOBAL_GET, FROST_GLOBAL_SET };
-enum { FROST_CAB_ON, FROST_CAB_OFF, FROST_CAB_AND_NAM_OFF };
+enum { FROST_CAB_OFF=1, FROST_NAM_OFF=2, FROST_BLOCKS_OFF=3 };
 #endif
