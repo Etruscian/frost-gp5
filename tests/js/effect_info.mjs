@@ -8,11 +8,13 @@ const version = app.match(/export const VERSION = '([^']+)'/)[1];
 const catalog = JSON.parse(await fs.readFile(new URL('effects.json', root), 'utf8'));
 // What a pedal with today's firmware shows (live.js useCatalog): it has controls the regular catalog does not, such as SPACE's PREDELAY.
 const native = JSON.parse(await fs.readFile(new URL('effects-48k.json', root), 'utf8'));
+// Effects newer than the regular catalog, such as GREEN PI, are only in this one.
+catalog.effects = { ...native.effects, ...catalog.effects };
 const { INFO, NOTE, LIKE, effectInfo, likeText, infoButton, likeBlock } = await import(new URL(`effect_info.js?v=${version}`, root));
 const { COMMON, CONTROLS, TIPS, controlNotes } = await import(new URL(`effect_controls.js?v=${version}`, root));
 const { LANGUAGES } = await import(new URL(`lang/index.js?v=${version}`, root));
 
-// The same IDs as effects.json, no more and no fewer.
+// The same IDs as the two catalogs, no more and no fewer.
 const ids = Object.keys(catalog.effects).map(Number).sort((a, b) => a - b);
 assert.deepEqual(Object.keys(INFO).map(Number).sort((a, b) => a - b), ids);
 for (const id of ids) {

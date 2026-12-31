@@ -787,6 +787,13 @@
       "folder": "effects/basseq",
       "status": "implemented",
       "physical": "not qualified"
+    },
+    {
+      "id": "greenpi",
+      "type_id": 117,
+      "folder": "effects/green_pi",
+      "status": "implemented",
+      "physical": "not qualified"
     }
   ]
 }

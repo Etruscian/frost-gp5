@@ -162,6 +162,7 @@
 #define FROST_OVL_FMA_muff ~,
 #define FROST_OVL_FMA_hm2 ~,
 #define FROST_OVL_FMA_fz2 ~,
+#define FROST_OVL_FMA_greenpi ~,   /* 2026-12-30: 500 cycles a block faster with FMA */
 #define FROST_OVL_FMA_wah ~,
 #define FROST_OVL_FMA_shimmer ~,
 #define FROST_OVL_FMA_tapesat ~,

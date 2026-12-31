@@ -25,14 +25,20 @@ def enum_ids():
     return ids
 
 
+# Newer than regular 44.1 kHz Frost, whose web/effects.json and tools/overlay_bytes.json stay as they were.
+NATIVE_ONLY = ('FROST_GREENPI',)
+
+
 class CatalogSizesTest(unittest.TestCase):
+    MISSING = NATIVE_ONLY
+
     def setUp(self):
         self.catalog = json.loads((ROOT / 'web/effects.json').read_text(encoding='utf-8'))['effects']
         self.sizes = json.loads((ROOT / 'tools/overlay_bytes.json').read_text(encoding='utf-8'))
         source = (ROOT / 'firmware/dsp/firmware.h').read_text(encoding='utf-8')
         block = re.search(r'#define FROST_OVL_MODULES\(M\)(?:[^\n]*\\\n)+[^\n]*', source).group(0)
         ids = enum_ids()
-        self.modules = [ids[n] for n in re.findall(r'M\(\w+,(FROST_\w+),', block)]
+        self.modules = [ids[n] for n in re.findall(r'M\(\w+,(FROST_\w+),', block) if n not in self.MISSING]
         self.amp_heads = range(ids['FROST_DELUXE'], ids['FROST_5150'] + 1)   # frost_ovl_type: clean ones DELUXE's module,
         self.lead = ids['FROST_JCM800']   # the lead ones (JCM800 on) JCM800's (ampleads, 2026-12-17)
 
@@ -82,6 +88,8 @@ class CatalogSizesTest(unittest.TestCase):
 
 class NativeCatalogSizesTest(CatalogSizesTest):
     """The same for the experimental 48 kHz build: web/effects-48k.json and tools/overlay_bytes_48k.json."""
+    MISSING = ()
+
     def setUp(self):
         super().setUp()
         catalog = json.loads((ROOT / 'web/effects-48k.json').read_text(encoding='utf-8'))
@@ -90,7 +98,8 @@ class NativeCatalogSizesTest(CatalogSizesTest):
         self.sizes = json.loads((ROOT / 'tools/overlay_bytes_48k.json').read_text(encoding='utf-8'))
 
     def test_both_builds_have_the_same_effects(self):
-        self.assertEqual(set(self.catalog), set(self.regular), 'run tools/export_effects.py')
+        new = {str(enum_ids()[n]) for n in NATIVE_ONLY}
+        self.assertEqual(set(self.catalog), set(self.regular) | new, 'run tools/export_effects.py')
 
 
 if __name__ == '__main__':
