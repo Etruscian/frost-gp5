@@ -16,6 +16,7 @@ else: import fcntl
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDE_ROOT = ROOT
 CACHE = ROOT/'build/host-cache'
+CACHE_LIMIT = 400_000_000     # bytes: about ten versions of every fixture
 # On the pedal the controller plays the cabinet and the DSP keeps 8 samples of it. The offline renderer
 # (tests/chain_host.c) and the tests of the DSP's own cabinet kernels use the whole 512.
 FULL_IR = ('-DFROST_IR_MAX=512', '-DFROST_IR_LOCAL_TAPS=128')
@@ -51,6 +52,21 @@ def replace_with_copy(source, target):
     shutil.copy(source, partial)
     os.replace(partial, target)
 
+def trim_cache():
+    """Removes the programs that were used longest ago until the cache fits CACHE_LIMIT."""
+    entries = []
+    for path in CACHE.iterdir():
+        if path.suffix == '.lock': continue
+        try: info = path.stat()
+        except FileNotFoundError: continue     # another process trimmed it
+        entries.append((info.st_mtime_ns, info.st_size, path))
+    size = sum(entry[1] for entry in entries)
+    for used, length, path in sorted(entries):
+        if size <= CACHE_LIMIT: break
+        with locked(path.with_suffix('.lock')):
+            if path.exists() and path.stat().st_mtime_ns == used: path.unlink()
+        size -= length
+
 def compile_directly(command, output):
     return subprocess.run([*command, '-o', str(output)], capture_output=True, text=True)
 
@@ -63,12 +79,15 @@ def compile_cached(command, output):
     cached = CACHE/hashlib.sha256(identity).hexdigest()
     CACHE.mkdir(parents=True, exist_ok=True)
     with locked(cached.with_suffix('.lock')):
-        if not cached.exists():
+        reused = cached.exists()
+        if reused: os.utime(cached)     # trim_cache keeps what was used last
+        else:
             fresh = cached.with_suffix('.new')
             result = compile_directly(command, fresh)
             if result.returncode: return result
             os.replace(fresh, cached)
         replace_with_copy(cached, output)
+    if not reused: trim_cache()
     return subprocess.CompletedProcess(command, 0, '', '')
 
 def build(output=None, source=None, includes=(), flags=()):
