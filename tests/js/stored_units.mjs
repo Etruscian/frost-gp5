@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { storedToHuman, storedValuesToHuman, STORED_TABLE, GATE_KNOB } from '../../web/stored_units.js?v=1.21.23';
-import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.23';
+import { storedToHuman, storedValuesToHuman, STORED_TABLE, GATE_KNOB } from '../../web/stored_units.js?v=1.21.24';
+import { buildPresetRecord, readPresetRecord } from '../../web/demo_store.js?v=1.21.24';
 const cat = JSON.parse(await fs.readFile(new URL('../../web/effects.json', import.meta.url), 'utf8'));
 const f = Math.fround;
 
@@ -62,3 +62,5 @@ assert.equal(storedToHuman(2, 1, -6, true), -60);
 assert.equal(storedToHuman(2, 0, 1, true), 1);
 assert.equal(storedToHuman(118, 0, 1, true), 1);
 assert.equal(storedToHuman(119, 1, -6, true), -60);
+// ROTARY's TURBO (48 kHz firmware) keeps its own position.
+assert.deepEqual([0, 1, 2].map(v => storedToHuman(52, 0, v)), [0, 1, 2]);
