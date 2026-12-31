@@ -36,6 +36,7 @@ typedef struct {
     unsigned out_level;              /* 0..100 % */
     unsigned out_mode;               /* 0 mono, 1 stereo, 2 balanced (mono signal inverted on the right output) */
     unsigned cab_override;           /* 0 off, 1 on: every IR block bypassed */
+    unsigned nam_override;           /* 0 off, 1 on: every NAM block bypassed */
     unsigned brightness;             /* 0..100 %, steps of 10 */
     unsigned home;                   /* HOME_* */
     unsigned last_preset;            /* 0..59, 255 = none */
@@ -73,11 +74,11 @@ static unsigned tap_target_now(void){return midi_tap_target<=1u?midi_tap_target:
 static unsigned global_output_flags(void){return (globals.out_mode==2u?FROST_GLOBAL_BALANCED:(globals.out_mode&1u)) | (globals.usb_rec?FROST_GLOBAL_USB_DRY:0u) | (midi_bypass?FROST_GLOBAL_BYPASS:0u);}
 void gp5_backlight_duty(unsigned percent);
 static void globals_defaults(FrostGlobals *g)
-{g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=HOLD_TUNER;g->set_loop=LOOP_SONG;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;g->ab_preset=255;g->bass_input=0;}
+{g->eq_db[0]=g->eq_db[1]=g->eq_db[2]=0;g->in_gain_db=0;g->out_level=100;g->out_mode=0;g->cab_override=0;g->nam_override=0;g->brightness=100;g->home=HOME_CHAIN;g->usb_rec=0;g->last_preset=255;g->tuner_ref=440;g->foot_hold=HOLD_TUNER;g->set_loop=LOOP_SONG;g->factory_state=0;g->tap_note=0;g->tempo_light=1;g->tap_tempo=0;g->tap_target=0;g->footswitch_ctl=0;g->direct_monitor=1;g->bluetooth=1;g->led_on=FROST_LED_ON_EFFECT;g->led_off=FROST_LED_OFF_DARK;g->chain_size=1u;g->list_mode=LIST_PRESETS;g->ab_preset=255;g->bass_input=0;}
 static int globals_valid(const FrostGlobals *g)
-{return g->eq_db[0]>=-12 && g->eq_db[0]<=12 && g->eq_db[1]>=-12 && g->eq_db[1]<=12 && g->eq_db[2]>=-12 && g->eq_db[2]<=12 && g->in_gain_db>=-20 && g->in_gain_db<=20 && g->out_level<=100 && g->out_mode<=2 && g->usb_rec<=1u && g->cab_override<=1 &&
+{return g->eq_db[0]>=-12 && g->eq_db[0]<=12 && g->eq_db[1]>=-12 && g->eq_db[1]<=12 && g->eq_db[2]>=-12 && g->eq_db[2]<=12 && g->in_gain_db>=-20 && g->in_gain_db<=20 && g->out_level<=100 && g->out_mode<=2 && g->usb_rec<=1u && g->cab_override<=1 && g->nam_override<=1 &&
         g->brightness<=100 && g->brightness%10u==0 && g->home<HOMES && g->foot_hold<HOLDS && g->set_loop<LOOPS && (g->last_preset<FROST_PRESETS || g->last_preset==255) && g->tuner_ref>=425u && g->tuner_ref<=450u && g->tap_note<=2u && g->tempo_light<=1u && g->tap_tempo<=1u && g->tap_target<=1u && g->footswitch_ctl<=FOOT_AB && g->direct_monitor<=1u && g->bluetooth<=1u && g->led_on<FROST_LED_ON_CHOICES && g->led_off<FROST_LED_OFF_CHOICES && g->chain_size<=2u && g->list_mode<LISTS && (g->ab_preset<FROST_PRESETS || g->ab_preset==255) && g->bass_input<=1u;}
-/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 A/B pair+1 @30 instrument+1 @31 loop+1 @32 hold=song @33 | 0... | crc32 @60 */
+/* record: 'FG' 1 0 | in_gain(i8) out_level out_mode cab brightness home last_preset 0 | ... | led_on+1 @24 led_off+1 @25 chain_size+1 @26 list_mode+1 @27 usb_rec+1 @28 A/B @29 A/B pair+1 @30 instrument+1 @31 loop+1 @32 hold=song @33 NAM override @34 | 0... | crc32 @60 */
 static unsigned globals_instrument_kept;   /* the record holds INSTRUMENT (byte 31): an older one needs a save even when the choice is the same */
 static void globals_read(void)
 {
@@ -93,6 +94,7 @@ static void globals_read(void)
     g.foot_hold=FROST_FILE_AT(d)[12]?FROST_FILE_AT(d)[12]-1u:0u;   /* byte 12 was SETLIST HOLD: 1 TUNER, 2 PREV PART (now BACK); 0 = tuner */
     if(FROST_FILE_AT(d)[33]==1u)g.foot_hold=HOLD_SONG;   /* its own byte: an earlier firmware reads TUNER */
     g.set_loop=FROST_FILE_AT(d)[32]?FROST_FILE_AT(d)[32]-1u:LOOP_SONG;           /* older record = song */
+    g.nam_override=FROST_FILE_AT(d)[34];                                               /* older record = off */
     g.factory_state=FROST_FILE_AT(d)[13]<=2u?FROST_FILE_AT(d)[13]:1u;
     for(unsigned i=0;i<3u;++i)g.eq_db[i]=(int)(int8_t)FROST_FILE_AT(d)[14u+i];
     g.tap_note=FROST_FILE_AT(d)[17]?FROST_FILE_AT(d)[17]-1u:0u;       /* 32t; 0 (older record) = quarter */
@@ -136,6 +138,7 @@ static int globals_write(uint32_t now)
     store_buf[7]=(uint8_t)globals.cab_override;store_buf[8]=(uint8_t)globals.brightness;store_buf[9]=(uint8_t)globals.home;
     store_buf[10]=(uint8_t)globals.last_preset;store_buf[11]=(uint8_t)(globals.tuner_ref-400u);
     store_buf[12]=globals.foot_hold==HOLD_BACK?2u:1u;store_buf[33]=globals.foot_hold==HOLD_SONG;store_buf[32]=(uint8_t)(globals.set_loop+1u);
+    store_buf[34]=(uint8_t)globals.nam_override;
     store_buf[13]=(uint8_t)globals.factory_state;
     for(i=0;i<3u;++i)store_buf[14u+i]=(uint8_t)(int8_t)globals.eq_db[i];
     store_buf[17]=(uint8_t)(globals.tap_note+1u);store_buf[18]=(uint8_t)(globals.tempo_light+1u);store_buf[19]=(uint8_t)(globals.tap_tempo+1u);store_buf[20]=(uint8_t)(globals.tap_target+1u);
@@ -179,6 +182,8 @@ static void globals_apply_bluetooth(void)
 #endif
 }
 static inline unsigned globals_level(unsigned knob_level){return knob_level*globals.out_level/100u;}
+/* The blocks the DSP leaves out of every chain (global_wire.h). */
+static unsigned global_blocks_off(void){return (globals.cab_override?FROST_CAB_OFF:0u)|(globals.nam_override?FROST_NAM_OFF:0u);}
 #define FROST_GLOBALS_RETRY_MS 5000u
 static void globals_service(uint32_t now)
 {
@@ -233,7 +238,7 @@ typedef struct {
 static void global_client_init(FrostGlobalClient *c,uint32_t now)
 {c->eq_known=0;c->dsp_eq[0]=c->dsp_eq[1]=c->dsp_eq[2]=0;c->state=c->awaiting=c->known=c->retries=0;c->dsp_gain_ddb=0;c->dsp_cab=c->dsp_mode=0;c->next_check=now;}
 static int global_client_base_wanted(const FrostGlobalClient *c)
-{return !c->known || c->dsp_gain_ddb!=globals.in_gain_db*10 || c->dsp_cab!=globals.cab_override || c->dsp_mode!=global_output_flags();}
+{return !c->known || c->dsp_gain_ddb!=globals.in_gain_db*10 || c->dsp_cab!=global_blocks_off() || c->dsp_mode!=global_output_flags();}
 static int global_client_wanted(const FrostGlobalClient *c)
 {return global_client_base_wanted(c) || !c->eq_known || c->dsp_eq[0]!=globals.eq_db[0] || c->dsp_eq[1]!=globals.eq_db[1] || c->dsp_eq[2]!=globals.eq_db[2];}
 static int global_client_due(const FrostGlobalClient *c,const FrostEditor *e,uint32_t now)
@@ -254,7 +259,7 @@ static unsigned global_client_next(FrostGlobalClient *c,FrostEditor *e,uint8_t *
         if(global_client_base_wanted(c)){
         editor_header(c->saved,FROST_GLOBAL_COMMAND,FROST_GLOBAL_REQUEST_BYTES,token);
         frost_wire_put32(c->saved+12,FROST_GLOBAL_SET);frost_wire_put32(c->saved+16,(uint32_t)(globals.in_gain_db*10));
-        frost_wire_put32(c->saved+20,globals.cab_override);frost_wire_put32(c->saved+24,global_output_flags());
+        frost_wire_put32(c->saved+20,global_blocks_off());frost_wire_put32(c->saved+24,global_output_flags());
         }else{
             editor_header(c->saved,FROST_GLOBAL_EQ_COMMAND,FROST_GLOBAL_REQUEST_BYTES,token);
             frost_wire_put32(c->saved+12,FROST_GLOBAL_SET);

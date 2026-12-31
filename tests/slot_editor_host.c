@@ -140,6 +140,7 @@ API int ge_midi_editable(void){return midi_editable();}
 API void ge_host_wrote_flash(void){files_host_written=1;files_host_write_ms=now;}   /* as after a USB file write: busy for the store guard */
 API unsigned ge_dsp_global_flags(void){return frost_global_mode;}
 /* AUDIO -> INSTRUMENT: saved choice and its label; set: the choice without the menu (the INSTR new effects start with). */
+API unsigned ge_nam_override(void){return globals.nam_override;}
 API unsigned ge_bass_input(void){return globals.bass_input;}
 API const char *ge_bass_input_label(void){static char text[24];settings_value(SET_INSTRUMENT,text);return text;}
 API void ge_set_bass_input(unsigned v){globals.bass_input=v;}
@@ -324,7 +325,7 @@ API void ge_flash_cut(unsigned ops,unsigned bytes){host_flash_ops=0;host_flash_c
 API unsigned ge_backlight(void){return host_backlight;}
 API unsigned ge_level(void){return fw_level();}
 API int ge_global(unsigned field){int v[]={globals.in_gain_db,(int)globals.out_level,(int)globals.out_mode,(int)globals.cab_override,(int)globals.brightness,(int)globals.home,(int)globals.last_preset};return field<7?v[field]:0;}
-API int ge_dsp_global(unsigned field){int v[]={(int)(frost_in_gain_target*1000.0f+0.5f),(int)frost_ir_bypass,(int)frost_global_mode,frost_global_gain_ddb};return field<4?v[field]:0;}
+API int ge_dsp_global(unsigned field){int v[]={(int)(frost_in_gain_target*1000.0f+0.5f),(int)frost_bypass_bits(frost_ir_bypass),(int)frost_global_mode,frost_global_gain_ddb};return field<4?v[field]:0;}
 API unsigned ge_settings_row(void){return settings_row;}
 API const char *ge_firmware_text(void){static char s[24];settings_value(SET_VERSION,s);return s;}
 API const char *ge_out_mode_text(void){static char s[24];settings_value(SET_OUT_MODE,s);return s;}

@@ -172,8 +172,8 @@ static void frost_chain_reset_histories(FrostChain *s,const FrostAmpStage *amp,u
     for(i=0;i<FROST_SLOTS;++i)if(!(initialized&(1u<<i)))frost_instance_reset_history(&s->slots[i]);
     if(amp && amp->reset)amp->reset(amp->state);
 }
-/* Stage 2b Cabinet Override: 2 = no change pending. */
-unsigned frost_ir_bypass_pending=2u;
+/* Stage 2b Cabinet Override and NAM Override: FROST_BYPASS_KEEP = no change pending. */
+unsigned frost_ir_bypass_pending=FROST_BYPASS_KEEP;
 #ifdef FROST_IR_LINK
 /* Stage 4: IR blocks on the controller (1) or here (0); 2 = no change pending. */
 unsigned frost_ir_remote_pending=2u;
@@ -234,7 +234,7 @@ FROST_RECALL_COMMIT_RAM FROST_COLD static void frost_chain_commit_route(FrostCha
         slot->suspended=slot->bypass_policy==FROST_BYPASS_CUT_AND_SUSPEND && slot->wet_target==0.0f;
         s->pending_policy_slot=FROST_SLOTS;
     }
-    if(frost_ir_bypass_pending<2u){frost_ir_bypass=frost_ir_bypass_pending;frost_ir_bypass_pending=2u;}
+    if(frost_ir_bypass_pending!=FROST_BYPASS_KEEP){frost_ir_bypass=frost_ir_bypass_pending;frost_ir_bypass_pending=FROST_BYPASS_KEEP;}
     frost_side_route(s,amp);   /* beta.14 stereo fold rule */
 #ifndef FROST_ANTDLY_IN_ADMISSION
     frost_ring_bind(s);   /* 2026-12-20: tail delays (engine/chain.h); the release DSP binds in frost_ovl_plan_load */
@@ -281,17 +281,18 @@ FROST_COLD int frost_chain_request_bypass_policy(FrostChain *s,unsigned slot,uns
     s->pending_policy_slot=slot;s->pending_policy_value=policy;
     s->fade_position=0;s->transition=FROST_ROUTE_OUT;return 1;
 }
-/* Cabinet Override on/off through the silent route fade: the flag changes at the
- * commit (silence), IR histories restart with the other histories. 0 = busy. */
+/* Cabinet Override (1), NAM Override (2), both (3) or neither (0) through the
+ * silent route fade: the flag changes at the commit (silence), IR histories restart with the other histories. 0 = busy. */
 int frost_chain_request_ir_bypass(FrostChain *s,unsigned on);
 FROST_COLD int frost_chain_request_ir_bypass(FrostChain *s,unsigned on)
 {
     unsigned i;
-    if(s->transition || on>1u)return 0;
-    if(on==frost_ir_bypass)return 1;
+    static const uint16_t types[4]={0,FROST_BYPASS_TYPES(FROST_IR,FROST_IR),FROST_BYPASS_TYPES(FROST_NAM,FROST_NAM),FROST_BYPASS_TYPES(FROST_IR,FROST_NAM)};
+    if(s->transition || on>3u)return 0;
+    if(types[on]==frost_ir_bypass)return 1;
     for(i=0;i<FROST_SLOTS;++i){s->pending_types[i]=s->slots[i].type;s->pending_order[i]=s->order[i];}
     s->pending_pre_count=s->pre_count;s->pending_preset_active=0;s->pending_policy_slot=FROST_SLOTS;
-    frost_ir_bypass_pending=on;s->fade_position=0;s->transition=FROST_ROUTE_OUT;return 1;
+    frost_ir_bypass_pending=types[on];s->fade_position=0;s->transition=FROST_ROUTE_OUT;return 1;
 }
 #ifdef FROST_IR_LINK
 /* Stage 4: switch IR processing between this processor and the controller
@@ -334,7 +335,7 @@ static int frost_chain_process_core(FrostChain *s,const float *input,float *outp
         float x=input[n];unsigned bad=!signal_valid(x);
         if(!bad){
             for(i=0;i<s->pre_count && !bad;++i){
-                if(!(frost_ir_bypass && s->slots[s->order[i]].type==FROST_IR)){
+                if(!FROST_TYPE_BYPASSED(s->slots[s->order[i]].type)){
                     x=frost_instance_sample(&s->slots[s->order[i]],x);bad=!signal_valid(x);
                 }
             }
@@ -343,7 +344,7 @@ static int frost_chain_process_core(FrostChain *s,const float *input,float *outp
                 bad=!signal_valid(x);
             }
             for(i=s->pre_count;i<FROST_SLOTS && !bad;++i){
-                if(!(frost_ir_bypass && s->slots[s->order[i]].type==FROST_IR)){
+                if(!FROST_TYPE_BYPASSED(s->slots[s->order[i]].type)){
                     x=frost_instance_sample(&s->slots[s->order[i]],x);bad=!signal_valid(x);
                 }
             }

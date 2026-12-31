@@ -179,6 +179,7 @@ int frost_chain_request_bypass_policy(FrostChain *s,unsigned slot,unsigned polic
 /* Resetting replacement: muted diagnostic/offline use only. */
 int frost_chain_load_ir(FrostChain *s,unsigned slot,const float *coefficients,unsigned taps);
 int frost_chain_request_ir_bypass(FrostChain *s,unsigned on);
+#define FROST_BYPASS_KEEP 1u   /* no FROST_BYPASS_TYPES value */
 extern unsigned frost_ir_bypass_pending;
 #ifdef FROST_IR_LINK
 extern unsigned frost_ir_remote,frost_ir_remote_pending;

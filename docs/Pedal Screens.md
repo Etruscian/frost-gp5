@@ -296,7 +296,7 @@ The other menus use short names on the screen too:
 
 | Menu | On the screen | Values | Use |
 |---|---|---|---|
-| AUDIO | **INPUT**, **OUTPUT**, **MODE**, **CAB OVR** | dB, %, MONO / STEREO, OFF / ON | Input gain, output level, output mode, cabinet override. |
+| AUDIO | **INPUT**, **OUTPUT**, **MODE**, **CAB OVR**, **NAM OVR** | dB, %, MONO / STEREO, OFF / ON, OFF / ON | Input gain, output level, output mode, cabinet override, NAM override. |
 | AUDIO | **GLOBAL EQ** → **BASS**, **MIDDLE**, **TREBLE** | -12 to +12 dB | The global output EQ (a submenu). |
 | AUDIO | **MONITOR** | ON, OFF | Direct monitoring with USB playback. |
 | TAP TEMPO | **TAP TEMPO**, **NOTE**, **TARGET**, **TEMPO LED** | OFF / ON, 1/4 / 1/8 DOT / 1/8, BLOCK / ALL, ON / OFF | Footswitch tap tempo. **ALL** sets every tempo effect (the screen then reads **GLOBAL TAP**). |
