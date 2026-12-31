@@ -655,7 +655,7 @@ FROST_COLD static void fw_init(void)
     frost_in_gain=frost_in_gain_target=1.0f;frost_global_gain_ddb=0;frost_global_mode=0;frost_stereo_output=0;
     frost_tuner_stop(&frost_tuner);
     frost_ir_file_init();
-    frost_ir_bypass=0;frost_ir_bypass_pending=2u;
+    frost_ir_bypass=0;frost_ir_bypass_pending=3u;
 #ifdef FROST_IR_LINK
     frost_ir_remote=1;frost_ir_remote_pending=2u;frost_ir_remote_fn=frost_irl_stream;frost_irl_init();
     frost_chain_commit_alone=1;   /* 31y14: commit in its own silent block */
@@ -1126,7 +1126,7 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
             else if(!v[1])status=FROST_SLOT_BAD_REQUEST_ID;
             else if(v[2]>FROST_GLOBAL_SET)status=FROST_SLOT_BAD_OPERATION;
             else if(v[2]==FROST_GLOBAL_GET)status=FROST_SLOT_APPLIED;
-            else if((int32_t)v[3]<FROST_GLOBAL_GAIN_MIN || (int32_t)v[3]>FROST_GLOBAL_GAIN_MAX || v[4]>1 || v[5]>FROST_GLOBAL_FLAGS)status=FROST_SLOT_BAD_VALUE;
+            else if((int32_t)v[3]<FROST_GLOBAL_GAIN_MIN || (int32_t)v[3]>FROST_GLOBAL_GAIN_MAX || v[4]>FROST_CAB_AND_NAM_OFF || v[5]>FROST_GLOBAL_FLAGS)status=FROST_SLOT_BAD_VALUE;
             else if(v[4]!=frost_ir_bypass && !frost_chain_request_ir_bypass(&frost_chain,v[4]))status=FROST_SLOT_BUSY;
             else {
                 frost_global_gain_ddb=(int32_t)v[3];frost_global_mode=v[5];
@@ -1136,7 +1136,7 @@ static int fw_command(uint32_t cmd,const uint8_t *p,uint32_t n)
         }
         for(i=0;i<FROST_GLOBAL_REPLY_BYTES;++i)reply[i]=0;
         reply[0]=0x4a;reply[1]=0x7f;reply[2]=FROST_GLOBAL_REPLY_BYTES;
-        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<2u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode,frost_ir_bypass_pending<2u};
+        {uint32_t r[7]={1,v[1],status,(uint32_t)frost_global_gain_ddb,frost_ir_bypass_pending<3u?frost_ir_bypass_pending:frost_ir_bypass,frost_global_mode,frost_ir_bypass_pending<3u};
          for(i=0;i<7;++i)for(b=0;b<4;++b)reply[4+4*i+b]=(uint8_t)(r[i]>>(8*b));}
         gp5_reply(reply,sizeof(reply));return 1;
     }

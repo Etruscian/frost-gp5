@@ -39,7 +39,7 @@ static unsigned ir_file_next(FrostEditor *e,uint8_t *p,uint32_t now)
     for(i=0;i<FROST_SLOT_COUNT;++i){c->held_cab[i]=ir_cabs[i];c->held_crc[i]=i==ir?crc:0;}
     c->next_check=now;
 #ifdef FROST_IR_LINK
-    nam_ir_on=ir<FROST_SLOT_COUNT && e->desired_enabled[ir] && !globals.cab_override;nam_ir_block=ir<FROST_SLOT_COUNT;
+    nam_ir_on=ir<FROST_SLOT_COUNT && e->desired_enabled[ir] && global_cab_mode()==FROST_CAB_ON;nam_ir_block=ir<FROST_SLOT_COUNT;
     nam_service(nam_model_wanted,cab,r,crc);
 #else
     (void)cab;(void)r;

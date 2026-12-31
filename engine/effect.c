@@ -1486,7 +1486,8 @@ FROST_NOINLINE FROST_HOT FROST_AUDIO_RAM static unsigned ovl_settled(FrostInstan
 }
 #endif
 /* Stage 2b Cabinet Override: while set, every IR block passes its input (changed
- * only at a silent route commit, engine/chain.c frost_chain_request_ir_bypass). */
+ * only at a silent route commit, engine/chain.c frost_chain_request_ir_bypass).
+ * At 2 every NAM block does too (FROST_TYPE_BYPASSED). */
 unsigned frost_ir_bypass;
 /* Tails (beta.10). Delays and reverbs that are switched off or fading. TAIL is
  * the last parameter of DIGI, BBD, TAPE, SPACE and SPRING (OFF by default; the
@@ -1691,7 +1692,7 @@ FROST_AUDIO_RAM unsigned frost_tail_process(FrostInstance *s,float *x,unsigned c
 FROST_HOT FROST_CORE FROST_AUDIO_RAM unsigned frost_instance_process(FrostInstance *s,float *x,unsigned count)
 {
     unsigned n;const FrostEffect *d=frost_effect_find(s->type);
-    if(!d || (frost_ir_bypass && s->type==FROST_IR)){
+    if(!d || FROST_TYPE_BYPASSED(s->type)){
 #if defined(__arm__) && defined(GP5_FIRMWARE)
         /* Keeps this function at its 1248 bytes: 4 bytes less moved every later LARGE
          * function (chain loop, fw_process) and the whole pedal ran ~7k cycles slower

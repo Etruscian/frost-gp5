@@ -238,6 +238,8 @@ float frost_ovl_call(void *state,float x,const float *p,unsigned type);
 const FrostEffect *frost_effect_find(unsigned type);
 /* Stage 2b Cabinet Override (see frost_chain_request_ir_bypass). */
 extern unsigned frost_ir_bypass;
+/* Whether a block of this type passes its input: an IR block at 1 and 2, a NAM block too at 2 (PLAY INTO AMP). */
+#define FROST_TYPE_BYPASSED(type) (frost_ir_bypass && ((type)==FROST_IR || ((type)==FROST_NAM && frost_ir_bypass>1u)))
 void frost_instance_init(FrostInstance *s, unsigned type, FrostIR *ir_workspace);
 /* Workspace type must match effect; IR compatibility initializer above stays. */
 void frost_instance_init_workspace(FrostInstance *s,unsigned type,void *workspace);

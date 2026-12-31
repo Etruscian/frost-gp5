@@ -10,6 +10,7 @@ from host import build
 import settings_nav
 CHAIN,PARAMS,SETTINGS,SVALUE,SCONFIRM,PHOME,STOMP=0,1,9,10,11,12,13
 IN_GAIN,OUT_LEVEL,OUT_MODE,CAB,BRIGHT,HOME,HOLD,VERSION,RESET,FACTORY,EQ_BASS,EQ_MIDDLE,EQ_TREBLE,TAP_NOTE,TEMPO_LIGHT,TAP_TEMPO,TAP_TARGET,BACK=range(18)
+INTO=settings_nav.INTO
 class GlobalSettingsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -44,7 +45,7 @@ class GlobalSettingsTests(unittest.TestCase):
             for pos in range(c.ge_settings_count()):
                 settings_nav.turn_to(c,pos);rows[top].append(c.ge_settings_row())
         N=settings_nav
-        self.assertEqual(rows[0][:4]+rows[0][5:],[N.IN_GAIN,N.OUT_LEVEL,N.OUT_MODE,N.CAB]+([N.DIRECT_MONITOR] if hasattr(c,"ge_monitor_now") else [])+[N.INSTRUMENT,N.BACK])
+        self.assertEqual(rows[0][:5]+rows[0][6:],[N.IN_GAIN,N.OUT_LEVEL,N.OUT_MODE,N.CAB,N.INTO]+([N.DIRECT_MONITOR] if hasattr(c,"ge_monitor_now") else [])+[N.INSTRUMENT,N.BACK])
         self.assertEqual(rows[1],[N.HOME,N.CHAIN,N.LIST,N.LOOP,N.BRIGHT,N.BACK])
         self.assertEqual(rows[2],[N.FOOTSWITCH,N.HOLD,N.LED_ON,N.LED_OFF,N.BACK])   # the footswitch settings, out of DISPLAY
         self.assertEqual(rows[3],[N.TAP_TEMPO,N.TAP_NOTE,N.TAP_TARGET,N.TEMPO_LIGHT,N.BACK])
@@ -54,10 +55,10 @@ class GlobalSettingsTests(unittest.TestCase):
         settings_nav.turn_to(c,4);c.ge_press();self.assertEqual((c.ge_settings_menu(),c.ge_settings_pos()),(0,3))   # on TAP TEMPO
         settings_nav.turn_to(c,2);c.ge_press();self.assertEqual(c.ge_settings_menu(),6)
         settings_nav.turn_to(c,4);c.ge_press();self.assertEqual((c.ge_settings_menu(),c.ge_settings_pos()),(0,2))   # on FOOTSWITCH
-        settings_nav.top(c);settings_nav.turn_to(c,0);c.ge_press();settings_nav.turn_to(c,4);c.ge_press()
+        settings_nav.top(c);settings_nav.turn_to(c,0);c.ge_press();settings_nav.turn_to(c,5);c.ge_press()
         self.assertEqual(c.ge_settings_menu(),4)
         self.assertEqual([(settings_nav.turn_to(c,p),c.ge_settings_row())[1] for p in range(4)],[N.EQ_BASS,N.EQ_MIDDLE,N.EQ_TREBLE,N.BACK])
-        c.ge_press();self.assertEqual((c.ge_settings_menu(),c.ge_settings_pos()),(1,4))   # BACK -> AUDIO, on GLOBAL EQ
+        c.ge_press();self.assertEqual((c.ge_settings_menu(),c.ge_settings_pos()),(1,5))   # BACK -> AUDIO, on GLOBAL EQ
         c.ge_foot();self.assertEqual((c.ge_settings_menu(),c.ge_settings_pos()),(0,0))    # footswitch -> top, on AUDIO
         self.assertEqual(c.ge_view(),SETTINGS);self.assertEqual(c.ge_paint(),0)
         c.ge_foot();self.settle();self.assertEqual(c.ge_view(),CHAIN)
@@ -172,6 +173,26 @@ class GlobalSettingsTests(unittest.TestCase):
         self.assertEqual(c.ge_dsp_global(1),1)
         self.open_settings();self.set_value(CAB,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
         self.assertEqual(c.ge_dsp_global(1),0)
+    def test_play_into_amp_leaves_out_nam_and_cab_and_keeps_its_own_level(self):
+        """AUDIO -> PLAY INTO: AMP sends 2 (no NAM, no IR) and plays at its own output level, PA is as before."""
+        c=self.lib;c.ge_files_get.argtypes=[ct.POINTER(ct.c_uint8)];c.ge_files_set.argtypes=[ct.POINTER(ct.c_uint8)]
+        def sync():self.leave();self.blocks(8);self.settle();self.blocks(8)
+        chain=[(c.ge_actual_type(i),c.ge_actual_enabled(i)) for i in range(9)]
+        self.assertEqual(c.ge_play_into(),0);self.open_settings();self.set_value(OUT_LEVEL,-20);self.set_value(CAB,1);sync()
+        self.assertEqual(c.ge_dsp_global(1),1);pa=c.ge_output_level()
+        image=(ct.c_uint8*c.ge_files_size())();c.ge_files_get(image);saved=bytes(image)
+        self.open_settings();self.set_value(INTO,1);sync()
+        self.assertEqual((c.ge_play_into(),c.ge_dsp_global(1),c.ge_output_level()),(1,2,pa))      # starts at the PA's level
+        self.open_settings();self.set_value(OUT_LEVEL,-40);sync();amp=c.ge_output_level()
+        self.assertEqual((pa,amp),(80,40));self.assertEqual(c.ge_global(1),80)                         # the PA's own is unchanged
+        self.assertEqual([(c.ge_actual_type(i),c.ge_actual_enabled(i)) for i in range(9)],chain)
+        c.ge_reboot();self.settle();self.blocks(8);self.settle();self.blocks(8)
+        self.assertEqual((c.ge_play_into(),c.ge_dsp_global(1),c.ge_output_level()),(1,2,amp))
+        self.open_settings();self.set_value(INTO,1);sync()
+        self.assertEqual((c.ge_play_into(),c.ge_dsp_global(1),c.ge_output_level()),(0,1,pa))      # PA: CAB OVR counts again
+        self.open_settings();self.set_value(INTO,-1);sync();self.assertEqual((c.ge_dsp_global(1),c.ge_output_level()),(2,amp))
+        c.ge_files_set((ct.c_uint8*len(saved))(*saved));c.ge_reboot();self.settle();self.blocks(8);self.settle()
+        self.assertEqual((c.ge_play_into(),c.ge_dsp_global(1),c.ge_output_level()),(0,1,pa))      # both bytes 0, as in an older record
     def test_preset_view_para_and_foot_step_through_every_place(self):
         c=self.lib
         vals={}

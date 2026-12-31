@@ -140,6 +140,8 @@ API int ge_midi_editable(void){return midi_editable();}
 API void ge_host_wrote_flash(void){files_host_written=1;files_host_write_ms=now;}   /* as after a USB file write: busy for the store guard */
 API unsigned ge_dsp_global_flags(void){return frost_global_mode;}
 /* AUDIO -> INSTRUMENT: saved choice and its label; set: the choice without the menu (the INSTR new effects start with). */
+API unsigned ge_play_into(void){return globals.play_into;}
+API unsigned ge_output_level(void){return globals_level(100u);}
 API unsigned ge_bass_input(void){return globals.bass_input;}
 API const char *ge_bass_input_label(void){static char text[24];settings_value(SET_INSTRUMENT,text);return text;}
 API void ge_set_bass_input(unsigned v){globals.bass_input=v;}
